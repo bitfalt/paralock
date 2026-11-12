@@ -1,14 +1,13 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { KNOWN_NETWORKS, knownNetwork } from "@paralock/evm";
 
 /**
  * The public testnet deployments in `contracts/deployments/<chainId>.json`, joined with the verified network registry
- * from `@paralock/evm` (names, explorers). Local devnet chain ids are skipped. Server-only.
+ * from `@paralock/evm` (names, explorers). Local devnet chain ids are skipped. The bundler inlines the files at build
+ * time, so no runtime reads the file system.
  */
 
-/** Where Foundry's deploy script writes the addresses (repo root, outside the app). */
-export const DEPLOYMENTS_DIR = path.join(process.cwd(), "../../contracts/deployments");
+/** Foundry's deploy output (repo root, outside the app), keyed by path. Local devnet files appear only in a checkout. */
+const FILES = import.meta.glob<Partial<DeploymentFile>>("../../../../contracts/deployments/*.json", { eager: true, import: "default" });
 
 /** The line in a Markdown page that is replaced by the deployments table. */
 export const DEPLOYMENTS_PLACEHOLDER = /^[ \t]*<!--\s*deployments\s*-->[ \t]*$/gm;
@@ -72,21 +71,15 @@ function link(chain: string, chainId: number, address: `0x${string}`, explorerUr
 
 /** Public deployments in registry order (Tempo, Base, Ethereum, Arbitrum, Robinhood Chain, HyperEVM). */
 export function getDeployments(): PublicDeployment[] {
-  if (!existsSync(DEPLOYMENTS_DIR)) return [];
   const order = (id: number) => {
     const i = KNOWN_NETWORKS.findIndex((n) => n.chainId === id);
     return i < 0 ? Number.MAX_SAFE_INTEGER : i;
   };
   const out: PublicDeployment[] = [];
-  for (const file of readdirSync(DEPLOYMENTS_DIR)) {
-    if (!/^\d+\.json$/.test(file)) continue;
-    let d: DeploymentFile;
-    try {
-      d = JSON.parse(readFileSync(path.join(DEPLOYMENTS_DIR, file), "utf8")) as DeploymentFile;
-    } catch {
-      continue;
-    }
-    if (LOCAL_CHAIN_IDS.has(d.chainId) || !d.htlc || !d.adaptorEscrow) continue;
+  for (const [file, raw] of Object.entries(FILES)) {
+    if (!/\/\d+\.json$/.test(file) || typeof raw.chainId !== "number" || !raw.htlc || !raw.adaptorEscrow) continue;
+    const d = raw as DeploymentFile;
+    if (LOCAL_CHAIN_IDS.has(d.chainId)) continue;
     const net = knownNetwork(d.chainId);
     const tokenAddress = d.tokens?.[d.quoteToken];
     if (!tokenAddress) continue;

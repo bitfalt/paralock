@@ -1,16 +1,23 @@
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { parse as parseYaml } from "yaml";
+import navJson from "@/content/docs/nav.json";
 
 /**
  * The docs content: `content/docs/nav.json` (sections and pages, in order) plus one Markdown file per page with
- * `title` and `description` frontmatter. Server-only (reads the file system).
+ * `title` and `description` frontmatter. The bundler inlines both at build time, so no runtime reads the file system
+ * (Cloudflare Workers have none).
  *
  * Nav entries whose file is missing are skipped, so the site builds while pages are still being written.
  */
 
-/** Where the Markdown lives. `process.cwd()` is `apps/web` in dev, at build time and in Vercel functions. */
-export const CONTENT_DIR = path.join(process.cwd(), "content/docs");
+/**
+ * Every Markdown file in `content/docs`, keyed by slug. `?raw` makes Turbopack load them as text (next.config.ts). The
+ * glob returns whole modules: with `import: "default"`, production builds rename the export and the glob reads nothing.
+ */
+const SOURCES: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<{ default: string }>("../../content/docs/*.md", { eager: true, query: "?raw" })).map(
+    ([file, mod]) => [file.replace(/^.*\/|\.md$/g, ""), mod.default],
+  ),
+);
 
 interface NavFile {
   sections: { title: string; pages: { slug: string; title: string }[] }[];
@@ -51,7 +58,7 @@ export function splitFrontmatter(source: string): { data: Record<string, unknown
 }
 
 function readNav(): NavFile {
-  const raw = JSON.parse(readFileSync(path.join(CONTENT_DIR, "nav.json"), "utf8")) as NavFile;
+  const raw = navJson as NavFile;
   return { sections: (raw.sections ?? []).map((s) => ({ title: s.title, pages: (s.pages ?? []).filter((p) => SLUG.test(p.slug)) })) };
 }
 
@@ -60,10 +67,10 @@ function readDocs(): Doc[] {
   const seen = new Set<string>();
   for (const section of readNav().sections) {
     for (const page of section.pages) {
-      const file = path.join(CONTENT_DIR, `${page.slug}.md`);
-      if (seen.has(page.slug) || !existsSync(file)) continue;
+      const source = SOURCES[page.slug];
+      if (seen.has(page.slug) || source === undefined) continue;
       seen.add(page.slug);
-      const { data, body } = splitFrontmatter(readFileSync(file, "utf8"));
+      const { data, body } = splitFrontmatter(source);
       docs.push({
         slug: page.slug,
         title: typeof data.title === "string" && data.title.trim() ? data.title.trim() : page.title,
@@ -76,12 +83,11 @@ function readDocs(): Doc[] {
   return docs;
 }
 
-// Cached in production (content is fixed at build time). In dev, re-read so edits show up on refresh.
+// The sources are module constants, so one parse serves every request. In dev, hot reload re-runs this module.
 let cache: Doc[] | undefined;
 
 /** Every page that exists, in nav order. */
 export function getDocs(): Doc[] {
-  if (process.env.NODE_ENV !== "production") return readDocs();
   return (cache ??= readDocs());
 }
 

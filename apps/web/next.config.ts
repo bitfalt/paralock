@@ -8,12 +8,12 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Keep the dev badge out of demo recordings.
   devIndicators: false,
-  turbopack: { root },
-  outputFileTracingRoot: root,
-  // The docs MCP server reads the Markdown and the deployment files at request time.
-  outputFileTracingIncludes: {
-    "/mcp": ["./content/docs/**/*", "../../contracts/deployments/*.json"],
+  turbopack: {
+    root,
+    // `import.meta.glob("…/*.md", { query: "?raw" })` in lib/docs/content.ts: the docs Markdown, bundled as strings.
+    rules: { "*.md": { condition: { query: "?raw" }, type: "text" } },
   },
+  outputFileTracingRoot: root,
   async headers() {
     return [
       // The `paralock` binary's installer (`curl -fsSL https://paralock.xyz/install | sh`): a shell script, served as
