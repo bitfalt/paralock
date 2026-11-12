@@ -12,12 +12,15 @@ const nextConfig: NextConfig = {
     root,
     // `import.meta.glob("…/*.md", { query: "?raw" })` in lib/docs/content.ts: the docs Markdown, bundled as strings.
     rules: { "*.md": { condition: { query: "?raw" }, type: "text" } },
+    // The MCP SDK's Node shim validates with Ajv, which compiles schemas with `new Function`: Cloudflare Workers forbid
+    // that. Its Workers shim (the same API, with the eval-free CfWorker validator) runs on Node too.
+    resolveAlias: { "@modelcontextprotocol/server/_shims": "./node_modules/@modelcontextprotocol/server/dist/shimsWorkerd.mjs" },
   },
   outputFileTracingRoot: root,
   async headers() {
     return [
       // The `paralock` binary's installer (`curl -fsSL https://paralock.xyz/install | sh`): a shell script, served as
-      // text so browsers show it and nothing sniffs it as something else.
+      // text so browsers show it and nothing sniffs it as something else. On Cloudflare, public/_headers sets them.
       {
         source: "/install",
         headers: [
