@@ -1,5 +1,5 @@
-import { getDocs } from "@/lib/docs/content";
-import { docSections, parseDoc } from "@/lib/docs/mdast";
+import { type Doc, getDocs } from "@/lib/docs/content";
+import { type DocSection, docSections, parseDoc } from "@/lib/docs/mdast";
 import { docPath, SITE_URL } from "@/lib/docs/site";
 
 /** Search over the docs: a small index for the in-page ⌘K dialog, and ranked full-text search for the MCP server. */
@@ -52,6 +52,10 @@ function snippet(text: string, words: string[], width = 220): string {
   return `${start > 0 ? "…" : ""}${flat.slice(start, end).trim()}${end < flat.length ? "…" : ""}`;
 }
 
+// Parsing every page costs far more CPU than the search itself, so the sections are parsed once per process.
+let sectionCache: { doc: Doc; sections: DocSection[] }[] | undefined;
+const searchable = () => (sectionCache ??= getDocs().map((doc) => ({ doc, sections: docSections(doc.body) })));
+
 /** Ranked matches across every section of every page (titles and headings weigh most). */
 export function searchDocs(query: string, limit = 8): SearchHit[] {
   const words = terms(query);
@@ -59,10 +63,10 @@ export function searchDocs(query: string, limit = 8): SearchHit[] {
   if (words.length === 0) return [];
   const hits: SearchHit[] = [];
 
-  for (const doc of getDocs()) {
+  for (const { doc, sections } of searchable()) {
     const title = doc.title.toLowerCase();
     const desc = doc.description.toLowerCase();
-    for (const s of docSections(doc.body)) {
+    for (const s of sections) {
       const heading = (s.heading ?? "").toLowerCase();
       const text = s.text.toLowerCase();
       let score = 0;
