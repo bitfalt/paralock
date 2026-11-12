@@ -1,4 +1,28 @@
-import { createHighlighter, type Highlighter, type ThemeRegistration } from "shiki";
+import { createHighlighterCore, type HighlighterCore, type ThemeRegistration } from "shiki/core";
+import { createOnigurumaEngine } from "shiki/engine/oniguruma";
+import css from "shiki/langs/css.mjs";
+import diff from "shiki/langs/diff.mjs";
+import dotenv from "shiki/langs/dotenv.mjs";
+import go from "shiki/langs/go.mjs";
+import html from "shiki/langs/html.mjs";
+import http from "shiki/langs/http.mjs";
+import ini from "shiki/langs/ini.mjs";
+import javascript from "shiki/langs/javascript.mjs";
+import json from "shiki/langs/json.mjs";
+import jsonc from "shiki/langs/jsonc.mjs";
+import jsx from "shiki/langs/jsx.mjs";
+import markdown from "shiki/langs/markdown.mjs";
+import proto from "shiki/langs/proto.mjs";
+import python from "shiki/langs/python.mjs";
+import rust from "shiki/langs/rust.mjs";
+import shellscript from "shiki/langs/shellscript.mjs";
+import shellsession from "shiki/langs/shellsession.mjs";
+import solidity from "shiki/langs/solidity.mjs";
+import sql from "shiki/langs/sql.mjs";
+import toml from "shiki/langs/toml.mjs";
+import tsx from "shiki/langs/tsx.mjs";
+import typescript from "shiki/langs/typescript.mjs";
+import yaml from "shiki/langs/yaml.mjs";
 import { ZSCRIPT_GRAMMAR } from "@/lib/docs/zscript";
 
 /**
@@ -107,31 +131,35 @@ export const CODE_THEME: ThemeRegistration = {
   ],
 };
 
-const LANGS = [
-  "typescript",
-  "tsx",
-  "javascript",
-  "jsx",
-  "shellscript",
-  "shellsession",
-  "json",
-  "jsonc",
-  "solidity",
-  "yaml",
-  "toml",
-  "diff",
-  "dotenv",
-  "ini",
-  "sql",
-  "http",
-  "proto",
-  "rust",
-  "go",
-  "python",
-  "html",
-  "css",
-  "markdown",
-] as const;
+/**
+ * The grammars a fence can name. Imported one by one (`shiki/core`, not `shiki`), so a server bundle carries these
+ * grammars and not the 300-odd that `shiki` bundles.
+ */
+const GRAMMARS = {
+  typescript,
+  tsx,
+  javascript,
+  jsx,
+  shellscript,
+  shellsession,
+  json,
+  jsonc,
+  solidity,
+  yaml,
+  toml,
+  diff,
+  dotenv,
+  ini,
+  sql,
+  http,
+  proto,
+  rust,
+  go,
+  python,
+  html,
+  css,
+  markdown,
+};
 
 const ALIASES: Record<string, string> = {
   ts: "typescript",
@@ -189,15 +217,19 @@ const LABELS: Record<string, string> = {
   text: "Text",
 };
 
-let highlighter: Promise<Highlighter> | undefined;
+let highlighter: Promise<HighlighterCore> | undefined;
 
 /** The shared highlighter (created once per process). */
-export function getHighlighter(): Promise<Highlighter> {
-  return (highlighter ??= createHighlighter({ themes: [CODE_THEME], langs: [...LANGS, ZSCRIPT_GRAMMAR] }));
+export function getHighlighter(): Promise<HighlighterCore> {
+  return (highlighter ??= createHighlighterCore({
+    themes: [CODE_THEME],
+    langs: [...Object.values(GRAMMARS), ZSCRIPT_GRAMMAR],
+    engine: createOnigurumaEngine(import("shiki/wasm")),
+  }));
 }
 
 /** Every language a fence can name, grammars and aliases. */
-const KNOWN = new Set<string>([...LANGS, ZSCRIPT_GRAMMAR.name, "text"]);
+const KNOWN = new Set<string>([...Object.keys(GRAMMARS), ZSCRIPT_GRAMMAR.name, "text"]);
 
 /** Resolves a fence's language tag to a loaded grammar ("text" when unknown or absent). */
 export function resolveLang(tag: string | null | undefined): string {
