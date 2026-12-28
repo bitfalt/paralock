@@ -15,7 +15,7 @@ pnpm --filter @paralock/example-testnet start -- --pay 5 --to 0x…      # pay e
 pnpm --filter @paralock/example-testnet start -- --zec 0.05 --fresh     # pay a new one-time address
 ```
 
-Testnet blocks come about every 75 s, and the maker waits for one confirmation, so a swap takes a few minutes. Every
+Testnet blocks come about every 25 s, and the maker waits for one confirmation, so a swap takes a few minutes. Every
 step prints an explorer link.
 
 ## What you need
@@ -34,12 +34,13 @@ set. The taker's EVM key is created on first run.
 
 ```ts
 const zcash = new LightwalletdClient("testnet.zec.rocks:443");
-const maker = createMaker({ zcash: { network: "testnet", node: zcash, key }, evm: { tempo: { …, token: OUSD } }, price: zecUsdPrice(), policy });
+const maker = createMaker({ zcash: { network: "testnet", node: zcash, key }, evm: { tempo: { …, token: OUSD } }, price: zecUsdPrice(), policy: TESTNET_POLICY });
 const taker = createTaker({ zcash: { network: "testnet", node: zcash, key }, evm: { tempo: { …, tokens: [OUSD] } }, maker });
 const quote = await taker.quote(20_000_000n, "tempo", "adaptor");
 const swap = await taker.swap(quote);
 ```
 
-The Zcash refund window is 96 blocks (about 2 hours). The OUSD lock lasts 30 minutes, so whoever learns the secret
-always has time to use it. If anything stalls after the TAZ is locked, run `taker.refund(id)` after the refund height.
+`TESTNET_POLICY` sets a 336-block refund window (about 2 h 20 min) and a 30-minute OUSD lock. The maker needs
+324 blocks left to lock. Even at 11.5 s per block, that would be 3,726 seconds, more than twice the OUSD lock.
+If the swap stalls after the TAZ is locked, run `taker.refund(id)` after the refund height.
 The swap is kept in the durable store.

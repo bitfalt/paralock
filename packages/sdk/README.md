@@ -128,7 +128,7 @@ be read at all, `maker.start()` rejects and the next request tries again.
 | Transport | `makerHandler(maker, { cors, maxBodyBytes = 16 KiB, exposeSwapList = false, onError })`, `HttpMakerApi(url, { timeoutMs = 30 s, retries = 2, headers })` (validates responses, maps error codes) |
 | Validation | `validateQuote`, `parseQuote`, `QUOTE_FIELD_LIMITS` (the maker refuses a configuration beyond them), `parseAcceptRequest`, `parseAdaptorProposal`, `parsePreSignatureRequest`, `parseAmount`, `isEvmAddress`, `isHex`, `DEFAULT_QUOTE_LIMITS` |
 | Errors | `ParalockError` with `code` and HTTP `status`: `invalid_request`, `quote_rejected`, `quote_expired`, `not_found`, `conflict`, `limit_exceeded`, `busy`, `insufficient_liquidity`, `unsafe_timeouts`, `lock_mismatch`, `unavailable`, `timeout`, `internal`; `SwapFailedError` (carries `swap`, not enumerable, so logging the error doesn't print it); `isParalockError`; `errorMessage` (a viem error's short message: no calldata or RPC URL) |
-| Policy and pricing | `TimeoutPolicy`, `MAINNET_POLICY` (144 blocks, 1 h EVM lock, 2 confirmations, 2× safety), `DEVNET_POLICY`, `assertSafeWindows`, `zecUsdPrice({ fallback?, cacheMs, maxStaleMs, timeoutMs, url })`, `zatToUsdUnits`, `usdUnitsToZat` |
+| Policy and pricing | `TimeoutPolicy`, `ZCASH_BLOCK_SECONDS` (25), `MAINNET_POLICY` (432 blocks, 1 h EVM lock, 2 confirmations, 2× safety), `TESTNET_POLICY` (336 blocks, 30 min EVM lock, 1 confirmation, 4.5× safety), `DEVNET_POLICY`, `assertSafeWindows`, `zecUsdPrice({ fallback?, cacheMs, maxStaleMs, timeoutMs, url })`, `zatToUsdUnits`, `usdUnitsToZat` |
 | Robustness | `retry`, `pollUntil`, `sleep`, `backoffDelay`, `isUnspent`, `assertNoUpgradeBefore` |
 | Engine interfaces | `EvmClient`, `AdaptorEvmClient` (`claim` takes `ClaimOptions`; optional `transactionStatus` returns a `TransactionStatus`), `ChainClients`, `evmClientFrom`, `adaptorClientFrom` (implement the interfaces yourself to use another EVM library or a custody API) |
 | Privacy | `PrivacyOptions` (`freshRecipient`, `relayClaim`, `standardAmountsOnly`, `jitterMs`), `STANDARD_AMOUNTS_ZAT`, `freshEvmAccount`, `evmAddressOf` |
@@ -137,9 +137,13 @@ be read at all, `maker.start()` rejects and the next request tries again.
 
 ### Defaults
 
+Upgrade both peers for NU7. An older taker with a 288-block cap rejects the new 432-block mainnet quote.
+Review custom policies too. At 25 s per block, the old 144-block window lasts just as long as the one-hour EVM lock.
+Block times vary. On testnet, pass `TESTNET_POLICY` explicitly for the larger margin used by the examples.
+
 | Taker | Default | Maker | Default |
 |---|---|---|---|
-| `maxZcashLockBlocks` | 288 | `minZecAmountZat` / `maxZecAmountZat` | 0.01 / 10 ZEC |
+| `maxZcashLockBlocks` | 864 | `minZecAmountZat` / `maxZecAmountZat` | 0.01 / 10 ZEC |
 | `minEvmLockSeconds` / `maxEvmLockSeconds` | 30 / 86,400 | `maxConcurrentSwaps` | 10 |
 | `minClaimWindowSeconds` | 30 | `maxOpenQuotes` | 1,000 |
 | `minEvmConfirmations` | 1 | `quoteTtlSeconds` | 60 |

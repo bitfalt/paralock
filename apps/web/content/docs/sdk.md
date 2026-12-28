@@ -130,7 +130,7 @@ The taker adds `TakerEvmChainOptions`:
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `maxZcashLockBlocks` | `number` | `288` | Longest Zcash refund window accepted, in blocks. Caps how long a silent maker can strand your ZEC. |
+| `maxZcashLockBlocks` | `number` | `864` | Longest Zcash refund window accepted, in blocks. Caps how long a silent maker can strand your ZEC. |
 | `minZcashLockBlocks` | `number` | `10` | Shortest Zcash refund window accepted, in blocks. |
 | `minEvmLockSeconds` | `number` | `30` | Shortest EVM lock accepted, in seconds. |
 | `maxEvmLockSeconds` | `number` | `86_400` | Longest EVM lock accepted, in seconds. |
@@ -543,15 +543,15 @@ The maker's EVM lock must expire well before the taker's Zcash refund height, so
 | `minZcashConfirmations` | `number` | Confirmations the maker waits for on the Zcash funding (and on its own claim). |
 | `safetyFactor` | `number` | The remaining Zcash window must be at least this many times longer than the EVM lock. |
 
-| Field | `MAINNET_POLICY` | `DEVNET_POLICY` |
-|---|---|---|
-| `zcashLockBlocks` | `144` (about 3 h at 75 s blocks) | `40` (about 2 min) |
-| `evmLockSeconds` | `3600` (1 h) | `45` |
-| `zcashBlockSeconds` | `75` | `3` |
-| `minZcashConfirmations` | `2` | `1` |
-| `safetyFactor` | `2` | `2` |
+| Field | `MAINNET_POLICY` | `TESTNET_POLICY` | `DEVNET_POLICY` |
+|---|---|---|---|
+| `zcashLockBlocks` | `432` (about 3 h at 25 s blocks) | `336` (about 2 h 20 min) | `40` (about 2 min) |
+| `evmLockSeconds` | `3600` (1 h) | `1800` (30 min) | `45` |
+| `zcashBlockSeconds` | `25` | `25` | `3` |
+| `minZcashConfirmations` | `2` | `1` | `1` |
+| `safetyFactor` | `2` | `4.5` | `2` |
 
-`MAINNET_POLICY` is the default of `createMaker` on every network (Zcash testnet also has 75 s blocks). `DEVNET_POLICY` uses short windows so refunds can be demoed on the local devnet.
+`MAINNET_POLICY` is the default of `createMaker` on every network. The testnet examples pass `TESTNET_POLICY` explicitly. Both use `ZCASH_BLOCK_SECONDS` (25 s). `DEVNET_POLICY` uses short windows so refunds can be demoed on the local devnet.
 
 `assertValidPolicy(policy)` and `assertSafeWindows(policy, blocksUntilZcashRefund, evmLockSeconds)` throw `ParalockError("unsafe_timeouts")`. The maker checks the window when it accepts a lock and again right before it locks stablecoins.
 

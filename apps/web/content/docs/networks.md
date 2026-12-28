@@ -1,6 +1,6 @@
 ---
 title: Where Paralock works
-description: The networks, Zcash nodes, wallets and runtimes Paralock works with today, and how to deal with the current Zcash testnet split.
+description: The networks, Zcash nodes, wallets and runtimes Paralock works with today, and how to deal with the Zcash testnet split.
 ---
 
 Building on Zcash means picking a network, a node, a wallet and a chain for the other side, and they all have to agree.
@@ -11,7 +11,7 @@ This page lists what Paralock works with today, so you can set up the right comb
 | | Status |
 |---|---|
 | Zcash regtest (local devnet) | Works. `npx paralock dev` runs one with [ths](https://github.com/zcashlabs/thus-spoke-zakura). |
-| Zcash testnet | Works. The testnet is currently split into two chains; see [the testnet split](#the-zcash-testnet-split). |
+| Zcash testnet | Works. Check your server and wallet against [the testnet split](#the-zcash-testnet-split). |
 | Zcash mainnet | Not supported yet. The code is experimental and not audited by a third party. |
 | EVM testnets | Escrows deployed and source-verified on six: Tempo Moderato, Base Sepolia, Sepolia, Arbitrum Sepolia, Robinhood Chain Testnet and HyperEVM Testnet. See [Contracts and deployments](/docs/contracts). |
 | EVM local chains | Works. The devnet runs an anvil per chain (Tempo in `anvil --network tempo` mode). |
@@ -32,15 +32,19 @@ This page lists what Paralock works with today, so you can set up the right comb
   histories (the lightwalletd client gets their txids from the server's compact blocks), and keeps building v5 for its
   own locks, claims and refunds.
 
+NU7 targets 25 s per block on mainnet and testnet. This is an average, not a minimum. The [testnet policy](/docs/testnet#the-testnet-policy) allows for faster runs.
+
+These are historical branch ids. On 2026-12-28, both `zec.rocks` and `testnet.zec.rocks` reported `0x42e13092`. Always read the next branch id from your node.
+
 | Network upgrade | Branch id | Where |
 |---|---|---|
 | NU6.3 (Ironwood) | `0x37a5165b` | Mainnet since block 3,428,143. Testnet (Zebra chain). The local devnet. |
-| NU7 | `0x77190ad9` | Testnet only, on Zakura nodes, since block 4,465,026. |
+| NU7 | `0x77190ad9` | Early testnet activation on Zakura at block 4,465,026. |
 
 ## The Zcash testnet split
 
 Zakura 2.2.0 activated NU7 on testnet at block **4,465,026**. Zebra, the Zcash Foundation's reference node, did not.
-Since that block the testnet has two chains:
+At that time, the testnet split into two chains:
 
 | | NU6.3 chain | NU7 chain |
 |---|---|---|
@@ -60,16 +64,14 @@ import { LightwalletdClient } from "@paralock/lightwalletd";
 
 const server = new LightwalletdClient("testnet.zec.rocks:443");
 const info = await server.getLightdInfo();
-console.log(info.consensusBranchId, info.blockHeight); // "77190ad9" → the NU7 chain
+console.log(info.consensusBranchId, info.blockHeight); // compare with your wallet and maker
 server.close();
 ```
 
 With a node's JSON-RPC, read `consensus.chaintip` from `getblockchaininfo`. To check where a faucet pays, look its
 transaction up on each chain: it exists on only one.
 
-Paralock doesn't prefer either chain. The ecosystem is moving to NU7: faucets that send with older wallets have paused
-until those wallets support it. For the [testnet guide](/docs/testnet) we use the NU7 chain, because it has a public
-lightwalletd server, so the swap needs no node of your own.
+The [testnet guide](/docs/testnet) uses a public lightwalletd server, so you need no node of your own.
 
 ### Getting testnet ZEC
 

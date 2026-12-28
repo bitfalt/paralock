@@ -118,15 +118,15 @@ Takers can check you too: a taker that passes its own `price` rejects quotes wor
 
 | Field | `MAINNET_POLICY` | Meaning |
 |---|---|---|
-| `zcashLockBlocks` | 144 | Blocks from the taker's lock to its refund height N: about 3 hours at 75 s |
+| `zcashLockBlocks` | 432 | Blocks from the taker's lock to its refund height N: about 3 hours at 25 s |
 | `evmLockSeconds` | 3,600 | How long your EVM lock stays claimable: expiry T is 1 hour after you lock |
-| `zcashBlockSeconds` | 75 | Expected Zcash block time, used to compare the two clocks |
+| `zcashBlockSeconds` | 25 | Expected Zcash block time, used to compare the two clocks |
 | `minZcashConfirmations` | 2 | Confirmations you wait for on the taker's funding, and on your own ZEC claim |
 | `safetyFactor` | 2 | The Zcash time left before N must be at least this many times the EVM lock |
 
 `createMaker` rejects a policy whose values aren't positive integers, whose `safetyFactor` is below 1, or whose own windows fail `assertSafeWindows`. The maker then checks the window again for every swap: when it accepts the taker's lock, right before it locks, and before it sends the lock transaction. If the window has become too short, it abandons the swap instead of locking. [How it works](/docs/how-it-works#timelines) explains why.
 
-Keep the policy inside what takers accept by default: a Zcash window of 10 to 288 blocks and an EVM lock of 30 to 86,400 seconds. For the devnet there is `DEVNET_POLICY` (40 blocks, 45 s, 3 s blocks), and `examples/testnet` uses 96 blocks and 1,800 s.
+Keep the policy inside what takers accept by default: a Zcash window of 10 to 864 blocks and an EVM lock of 30 to 86,400 seconds. For the devnet there is `DEVNET_POLICY` (40 blocks, 45 s, 3 s blocks), and `examples/testnet` uses `TESTNET_POLICY` (336 blocks, 1,800 s, 4.5×).
 
 ## Limits
 

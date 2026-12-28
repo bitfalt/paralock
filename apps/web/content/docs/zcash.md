@@ -125,7 +125,7 @@ Builders throw on a missing or malformed `branchId` or `network`, insufficient f
 
 ## End-to-end HTLC example
 
-The taker locks 0.1 ZEC for the maker. The maker claims with the secret, or the taker refunds after 144 blocks. Anyone can read the secret from the claim.
+The taker locks 0.1 ZEC for the maker. The maker claims with the secret, or the taker refunds after 432 blocks. Anyone can read the secret from the claim.
 
 ```ts
 import {
@@ -149,11 +149,11 @@ const maker = keyPairFromPrivate(process.env.MAKER_KEY!); // claims it with the 
 const secret = crypto.getRandomValues(new Uint8Array(32));
 const hashlock = new Uint8Array(await crypto.subtle.digest("SHA-256", secret));
 
-// 2. The HTLC: the maker claims with the secret, the taker refunds from block tip + 144.
+// 2. The HTLC: the maker claims with the secret, the taker refunds from block tip + 432.
 const tip = await rpc.getBlockCount();
 const branchId = await rpc.getNextBranchId(); // always sign with the node's next branch id
 const htlc = createHtlc(
-  { hashlock, claimPubkey: maker.publicKey, refundPubkey: taker.publicKey, refundHeight: tip + 144 },
+  { hashlock, claimPubkey: maker.publicKey, refundPubkey: taker.publicKey, refundHeight: tip + 432 },
   network,
 );
 

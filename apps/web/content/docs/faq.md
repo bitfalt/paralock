@@ -44,9 +44,9 @@ The local devnet runs all six (`--evm all`). Adding another EVM chain takes a sm
 
 ## How long does a swap take?
 
-On the local devnet, it's quick, because the devnet mines a Zcash block every 3 seconds. On public networks, a few minutes, mostly spent waiting for Zcash blocks, which come about every 75 seconds. The maker waits for the funding to confirm (2 confirmations with `MAINNET_POLICY`, 1 in the testnet example) before locking, and Tempo confirms in under a second. The proposed NU7 upgrade would cut Zcash blocks to 25 seconds.
+On the local devnet, it's quick, because the devnet mines a Zcash block every 3 seconds. On public networks, a few minutes, mostly spent waiting for Zcash blocks, which come about every 25 seconds. The maker waits for the funding to confirm (2 confirmations with `MAINNET_POLICY`, 1 in the testnet example) before locking, and Tempo confirms in under a second.
 
-If the maker never locks, your ZEC waits until the refund height: about 3 hours with `MAINNET_POLICY`, and never more than 288 blocks (about 6 hours) under the taker's default limits.
+If the maker never locks, your ZEC waits until the refund height: about 3 hours with `MAINNET_POLICY`, and never more than 864 blocks (about 6 hours) under the taker's default limits.
 
 ## What does a swap cost?
 
