@@ -13,28 +13,16 @@ import {
   keyAddress,
   randomKeyPair,
 } from "../src/index.js";
+import { faucet } from "./faucet.js";
 
 // Runs against a local `ths` regtest environment (https://github.com/zcashlabs/thus-spoke-zakura).
 const RPC_URL = process.env.ZCASH_RPC_URL ?? "http://127.0.0.1:18232";
-const THS_URL = process.env.THS_URL ?? "http://127.0.0.1:32805";
 
 const rpc = new ZcashRpc(RPC_URL);
 const reachable = await rpc.getBlockCount().then(
   () => true,
   () => false,
 );
-
-async function faucet(address: string, zat: bigint): Promise<void> {
-  // Same idempotency key on every attempt: ths fails transiently while another process (e.g. the maker) mines.
-  const body = JSON.stringify({ address, amount_zatoshi: Number(zat), idempotency_key: bytesToHex(randomBytes(8)) });
-  for (let attempt = 1; ; attempt++) {
-    const res = await fetch(`${THS_URL}/api/v1/faucet/address`, { method: "POST", headers: { "content-type": "application/json" }, body });
-    if (res.ok) return;
-    const text = await res.text();
-    if (attempt >= 5 || !/checkpoint changed|synchronization failed|getblock failed/.test(text)) throw new Error(`faucet failed: ${res.status} ${text}`);
-    await new Promise((r) => setTimeout(r, 1_000 * attempt));
-  }
-}
 
 async function utxosOf(address: string) {
   return rpc.getAddressUtxos([address]);
@@ -49,7 +37,7 @@ describe.skipIf(!reachable)("HTLC on regtest", () => {
     branchId = await rpc.getNextBranchId();
     taker = randomKeyPair();
     maker = randomKeyPair();
-    await faucet(keyAddress(taker, "regtest"), 300_000_000n);
+    await faucet(rpc, keyAddress(taker, "regtest"), 300_000_000n);
   });
 
   it("funds an HTLC, claims it with the secret, and the secret is recoverable from the chain", async () => {

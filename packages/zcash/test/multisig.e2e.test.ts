@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { adapt, adaptorKeyPair, der, preSign, preVerify } from "@paralock/adaptor";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
@@ -18,27 +17,15 @@ import {
   serializeTx,
   signMultisigSpend,
 } from "../src/index.js";
+import { faucet } from "./faucet.js";
 
 // Private-mode building blocks on a local ths regtest: a 2-of-2 lock with a pre-signed, time-locked refund,
 // claimed with a signature completed from an adaptor pre-signature.
 const rpc = new ZcashRpc(process.env.ZCASH_RPC_URL ?? "http://127.0.0.1:18232");
-const THS_URL = process.env.THS_URL ?? "http://127.0.0.1:32805";
 const reachable = await rpc.getBlockCount().then(
   () => true,
   () => false,
 );
-
-async function faucet(address: string, zat: bigint) {
-  // Same idempotency key on every attempt: ths fails transiently while another process (e.g. the maker) mines.
-  const body = JSON.stringify({ address, amount_zatoshi: Number(zat), idempotency_key: bytesToHex(randomBytes(8)) });
-  for (let attempt = 1; ; attempt++) {
-    const res = await fetch(`${THS_URL}/api/v1/faucet/address`, { method: "POST", headers: { "content-type": "application/json" }, body });
-    if (res.ok) return;
-    const text = await res.text();
-    if (attempt >= 5 || !/checkpoint changed|synchronization failed|getblock failed/.test(text)) throw new Error(`faucet failed: ${res.status} ${text}`);
-    await new Promise((r) => setTimeout(r, 1_000 * attempt));
-  }
-}
 
 /**
  * The scriptSig assembly of `finalizeMultisigSpend` without its signature checks, which can't be turned off: a spend
@@ -59,7 +46,7 @@ describe.skipIf(!reachable)("2-of-2 multisig with adaptor signatures on regtest"
     branchId = await rpc.getNextBranchId();
     taker = randomKeyPair();
     maker = randomKeyPair();
-    await faucet(keyAddress(taker, "regtest"), 300_000_000n);
+    await faucet(rpc, keyAddress(taker, "regtest"), 300_000_000n);
   });
 
   async function lock(amount: bigint, refundHeight: number) {
