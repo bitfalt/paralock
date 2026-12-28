@@ -31,7 +31,7 @@ function quote(overrides: Partial<Quote> = {}): Quote {
     rate: 995,
     makerZcashPubkey: pubkey(),
     makerEvmAddress: "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
-    zcashLockBlocks: 144,
+    zcashLockBlocks: 432,
     evmLockSeconds: 3600,
     expiresAt: Math.floor(Date.now() / 1000) + 60,
     ...overrides,

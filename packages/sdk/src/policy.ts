@@ -1,3 +1,4 @@
+import { ZCASH_BLOCK_SECONDS } from "@paralock/zcash";
 import { ParalockError } from "./errors.js";
 
 /**
@@ -17,13 +18,24 @@ export interface TimeoutPolicy {
   safetyFactor: number;
 }
 
-/** Production defaults: ~3 h Zcash window at 75 s blocks, 1 h EVM lock, 2 confirmations. */
+export { ZCASH_BLOCK_SECONDS };
+
+/** ~3 h to refund, 1 h EVM lock. The 2× check needs at least 288 blocks left at lock time. */
 export const MAINNET_POLICY: TimeoutPolicy = {
-  zcashLockBlocks: 144,
+  zcashLockBlocks: 10_800 / ZCASH_BLOCK_SECONDS,
   evmLockSeconds: 3600,
-  zcashBlockSeconds: 75,
+  zcashBlockSeconds: ZCASH_BLOCK_SECONDS,
   minZcashConfirmations: 2,
   safetyFactor: 2,
+};
+
+/** Testnet examples: require 324 blocks even at lock time (3,726 s at 11.5 s/block), plus 12 to confirm. */
+export const TESTNET_POLICY: TimeoutPolicy = {
+  zcashLockBlocks: 8_400 / ZCASH_BLOCK_SECONDS,
+  evmLockSeconds: 1800,
+  zcashBlockSeconds: ZCASH_BLOCK_SECONDS,
+  minZcashConfirmations: 1,
+  safetyFactor: 4.5,
 };
 
 /** Short windows so refunds can be demoed; the devnet mines a Zcash block every few seconds. */

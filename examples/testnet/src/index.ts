@@ -9,12 +9,12 @@
  * The maker runs in this process to keep the demo to one command. In production it's a separate service
  * (`makerHandler`), and the taker passes its URL. Keys come from environment variables (ZEC_TAKER_KEY, ZEC_MAKER_KEY,
  * EVM_MAKER_KEY, optional EVM_RELAYER_KEY) or, in a Paralock checkout, from .paralock/testnet-*.json.
- * Testnet blocks take ~75 s, so a swap takes a few minutes.
+ * Testnet blocks average ~25 s, so a swap takes a few minutes.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { LightwalletdClient } from "@paralock/lightwalletd";
-import { type Hex, type Swap, type TimeoutPolicy, createMaker, createTaker, zecUsdPrice } from "@paralock/sdk";
+import { type Hex, type Swap, TESTNET_POLICY, createMaker, createTaker, zecUsdPrice } from "@paralock/sdk";
 import { bytesToHex, randomKeyPair } from "@paralock/zcash";
 
 const { values } = parseArgs({
@@ -43,9 +43,6 @@ const MODERATO = {
 // No public explorer indexes the NU7 testnet chain yet, so Zcash steps print the txid (look it up through any
 // lightwalletd on the same chain, e.g. `LightwalletdClient.getRawTransaction`). Tempo steps link to its explorer.
 const EXPLORER = { zcash: "zcash testnet tx ", tempo: "https://explore.testnet.tempo.xyz/tx/" };
-
-// Testnet blocks come every ~75 s: the ZEC stays refundable for ~2 h, the OUSD lock lasts 30 min.
-const TESTNET_POLICY: TimeoutPolicy = { zcashLockBlocks: 96, evmLockSeconds: 1800, zcashBlockSeconds: 75, minZcashConfirmations: 1, safetyFactor: 2 };
 
 // Keys: environment first, then the checkout's .paralock/ files (gitignored).
 const localDir = new URL("../../../.paralock/", import.meta.url);

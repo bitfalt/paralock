@@ -121,18 +121,17 @@ pub struct ReadmeDoctests;
 /// L1: a timeout policy is always validated.
 ///
 /// ```
-/// use paralock_core::protocol::{TimeoutPolicy, TimeoutPolicyParams};
+/// use paralock_core::protocol::{MAINNET_POLICY, TimeoutPolicy, TimeoutPolicyParams};
 /// let params = TimeoutPolicyParams {
-///     zcash_lock_blocks: 144, evm_lock_seconds: 3600, zcash_block_seconds: 75, min_zcash_confirmations: 2,
-///     safety_factor: -1.0,
+///     safety_factor: -1.0, ..MAINNET_POLICY.params()
 /// };
 /// assert!(TimeoutPolicy::new(params).is_err());
 /// ```
 ///
 /// ```compile_fail,E0451
-/// use paralock_core::protocol::{TimeoutPolicy, TimeoutPolicyParams};
+/// use paralock_core::protocol::{TimeoutPolicy, ZCASH_BLOCK_SECONDS};
 /// let policy = TimeoutPolicy {
-///     zcash_lock_blocks: 144, evm_lock_seconds: 3600, zcash_block_seconds: 75, min_zcash_confirmations: 2,
+///     zcash_lock_blocks: 432, evm_lock_seconds: 3600, zcash_block_seconds: ZCASH_BLOCK_SECONDS, min_zcash_confirmations: 2,
 ///     safety_factor: -1.0,
 /// };
 /// ```

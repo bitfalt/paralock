@@ -32,13 +32,25 @@ pub struct TimeoutPolicy {
     safety_factor: f64,
 }
 
-/// Production defaults: ~3 h Zcash window at 75 s blocks, 1 h EVM lock, 2 confirmations.
+/// Expected interval on NU7 mainnet and testnet, not a lower bound on block times.
+pub const ZCASH_BLOCK_SECONDS: u64 = 25;
+
+/// ~3 h to refund, 1 h EVM lock. The 2× check needs at least 288 blocks left at lock time.
 pub const MAINNET_POLICY: TimeoutPolicy = TimeoutPolicy {
-    zcash_lock_blocks: 144,
+    zcash_lock_blocks: 10_800 / ZCASH_BLOCK_SECONDS,
     evm_lock_seconds: 3600,
-    zcash_block_seconds: 75,
+    zcash_block_seconds: ZCASH_BLOCK_SECONDS,
     min_zcash_confirmations: 2,
     safety_factor: 2.0,
+};
+
+/// Testnet examples: require 324 blocks even at lock time (3,726 s at 11.5 s/block), plus 12 to confirm.
+pub const TESTNET_POLICY: TimeoutPolicy = TimeoutPolicy {
+    zcash_lock_blocks: 8_400 / ZCASH_BLOCK_SECONDS,
+    evm_lock_seconds: 1800,
+    zcash_block_seconds: ZCASH_BLOCK_SECONDS,
+    min_zcash_confirmations: 1,
+    safety_factor: 4.5,
 };
 
 /// Short windows so refunds can be demoed; the devnet mines a Zcash block every few seconds.
@@ -295,6 +307,20 @@ mod tests {
     }
 
     #[test]
+    fn nu7_windows_reject_the_old_defaults() {
+        assert_eq!(ZCASH_BLOCK_SECONDS, 25);
+        for (policy, old_blocks, blocks, minimum) in [(MAINNET_POLICY, 144, 432, 288), (TESTNET_POLICY, 96, 336, 324)] {
+            assert_eq!(policy.zcash_block_seconds(), ZCASH_BLOCK_SECONDS);
+            assert_eq!(policy.zcash_lock_blocks(), blocks);
+            assert_eq!(TimeoutPolicy::new(policy.params()).unwrap(), policy);
+            let old = TimeoutPolicyParams { zcash_lock_blocks: old_blocks, safety_factor: 2.0, ..policy.params() };
+            assert_eq!(TimeoutPolicy::new(old).unwrap_err().code, ParalockErrorCode::UnsafeTimeouts);
+            assert!(assert_safe_windows(&policy, minimum, 0, policy.evm_lock_seconds()).is_ok());
+            assert!(assert_safe_windows(&policy, minimum - 1, 0, policy.evm_lock_seconds()).is_err());
+        }
+    }
+
+    #[test]
     fn rejects_unsafe_windows() {
         let tip = 3_000_000;
         // 40 blocks × 3 s = 120 s ≥ 2 × 45 s.
@@ -320,7 +346,7 @@ mod tests {
     #[test]
     fn rechecks_the_window_right_before_locking() {
         let tip = 3_000_000;
-        let refund = tip + 144;
+        let refund = tip + 432;
         assert!(assert_safe_to_lock(&MAINNET_POLICY, refund, tip, 10_003_600, 10_000_000, 30).is_ok());
         let err = assert_safe_to_lock(&MAINNET_POLICY, refund, tip, 1_000, 971, 30).unwrap_err();
         assert_eq!(err.message, "the EVM lock would have only 29s left");
@@ -347,9 +373,9 @@ mod tests {
 
     #[test]
     fn bounds_the_refund_window() {
-        assert!(assert_refund_window(3_000_288, 3_000_000, &MAINNET_POLICY).is_ok());
+        assert!(assert_refund_window(3_000_864, 3_000_000, &MAINNET_POLICY).is_ok());
         assert_eq!(
-            assert_refund_window(3_000_289, 3_000_000, &MAINNET_POLICY).unwrap_err().message,
+            assert_refund_window(3_000_865, 3_000_000, &MAINNET_POLICY).unwrap_err().message,
             "refund height is too far away"
         );
         assert!(assert_refund_window(10, 3_000_000, &MAINNET_POLICY).is_ok());

@@ -596,6 +596,7 @@ describe("policy.json", () => {
   const plain = (x: unknown) => JSON.parse(sdk.toJson(x));
   it("policies and defaults", () => {
     expect(plain(sdk.MAINNET_POLICY)).toEqual(v.policies.mainnet);
+    expect(plain(sdk.TESTNET_POLICY)).toEqual(v.policies.testnet);
     expect(plain(sdk.DEVNET_POLICY)).toEqual(v.policies.devnet);
     expect(plain(sdk.DEFAULT_QUOTE_LIMITS)).toEqual(v.defaults.DEFAULT_QUOTE_LIMITS);
     expect(plain(sdk.DEFAULT_TAKER_LIMITS)).toEqual(v.defaults.DEFAULT_TAKER_LIMITS);
@@ -605,7 +606,7 @@ describe("policy.json", () => {
     expect(plain(sdk.STANDARD_AMOUNTS_ZAT)).toEqual(v.defaults.STANDARD_AMOUNTS_ZAT);
   });
   it("assertSafeWindows", () => {
-    const policies = { mainnet: sdk.MAINNET_POLICY, devnet: sdk.DEVNET_POLICY } as const;
+    const policies = { mainnet: sdk.MAINNET_POLICY, testnet: sdk.TESTNET_POLICY, devnet: sdk.DEVNET_POLICY } as const;
     for (const c of v.safeWindows) {
       const run = () => sdk.assertSafeWindows(policies[c.policy as keyof typeof policies], c.blocksUntilZcashRefund, c.evmLockSeconds);
       if (c.safe) expect(run, c.description).not.toThrow();

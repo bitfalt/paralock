@@ -1,4 +1,5 @@
 /** Pure helpers that turn a `Swap` into what the UI shows. No React here. */
+import { ZCASH_BLOCK_SECONDS } from "@paralock/zcash";
 import type { Chain, EvmChain, Payment, QuoteView, SwapEvent, SwapMode, SwapStatus, SwapView } from "./types";
 import type { MockScenario } from "./mock-paralock";
 
@@ -363,7 +364,7 @@ export function progressOf(rows: TimelineRow[]) {
 
 /** Rough end-to-end time for the route card, from the quote's network info. */
 export function estimatedSeconds(quote: QuoteView | null, shield: boolean) {
-  const block = quote?.network?.zcashBlockSeconds ?? 75;
+  const block = quote?.network?.zcashBlockSeconds ?? ZCASH_BLOCK_SECONDS;
   // unshield + funding confirmation + maker's 2 confirmations + claim + maker claim
   return Math.round((shield ? 1 : 0) * block + block * 3 + 10);
 }

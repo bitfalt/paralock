@@ -659,7 +659,7 @@ mod tests {
             rate: 49.75,
             maker_zcash_pubkey: Hex::from_bytes(KeyPair::random(&mut crate::testutil::TestRng).public_key().as_bytes()),
             maker_evm_address: Hex::new("0x6709a9c834a22dd371d447278641001f98811690").unwrap(),
-            zcash_lock_blocks: 144,
+            zcash_lock_blocks: 432,
             evm_lock_seconds: 3600,
             expires_at: 1_800_000_060,
             exact_out: false,

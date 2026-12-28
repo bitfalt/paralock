@@ -99,6 +99,16 @@ fn refuses_unsafe_or_mistyped_settings() {
 }
 
 #[test]
+fn testnet_policy_is_explicit_and_only_for_testnet() {
+    let mainnet = format!("{MINIMAL}\n[maker]\npolicy = \"testnet\"\n");
+    assert!(parse(&mainnet).unwrap_err().message.contains("requires network"));
+    let testnet = MINIMAL.replace("\"mainnet\"", "\"testnet\"");
+    assert_eq!(parse(&testnet).unwrap().maker.policy, paralock::MAINNET_POLICY);
+    let explicit = format!("{testnet}\n[maker]\npolicy = \"testnet\"\n");
+    assert_eq!(parse(&explicit).unwrap().maker.policy, paralock::TESTNET_POLICY);
+}
+
+#[test]
 fn testnet_chains_default_to_paralocks_deployments() {
     let text = r#"
 network = "testnet"

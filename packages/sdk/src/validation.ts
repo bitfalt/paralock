@@ -2,7 +2,7 @@
  * Validation of everything that crosses a trust boundary: quotes the taker receives, requests the maker receives, and
  * the configuration both are built from. Failures throw `ParalockError` with a message safe to send back.
  */
-import { isTransparentAddress, isTxid, isValidPublicKey, type Network } from "@paralock/zcash";
+import { ZCASH_BLOCK_SECONDS, isTransparentAddress, isTxid, isValidPublicKey, type Network } from "@paralock/zcash";
 import type { AdaptorPreSignatureRequest, AdaptorProposal } from "./adaptor-protocol.js";
 import { ParalockError } from "./errors.js";
 import type { AcceptRequest } from "./maker.js";
@@ -189,7 +189,7 @@ export function parseQuote(body: unknown): Quote {
 
 /** Bounds a taker enforces on every quote before locking anything. */
 export interface QuoteLimits {
-  /** Longest Zcash refund window accepted (blocks): caps how long a silent maker can strand your ZEC. Default 288. */
+  /** Longest Zcash refund window accepted (blocks): caps how long a silent maker can strand your ZEC. Default 864 (~6 h). */
   maxZcashLockBlocks: number;
   /** Shortest Zcash refund window accepted (blocks). Default 10. */
   minZcashLockBlocks: number;
@@ -210,7 +210,7 @@ export interface QuoteLimits {
 
 /** Defaults of `QuoteLimits`. */
 export const DEFAULT_QUOTE_LIMITS: QuoteLimits = {
-  maxZcashLockBlocks: 288,
+  maxZcashLockBlocks: 21_600 / ZCASH_BLOCK_SECONDS,
   minZcashLockBlocks: 10,
   minEvmLockSeconds: 30,
   maxEvmLockSeconds: 86_400,

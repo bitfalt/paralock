@@ -52,8 +52,8 @@ export class FakeZcash implements ZcashNode {
   private miner?: ReturnType<typeof setInterval>;
 
   /**
-   * Mines one block every `blockTimeMs` of real time, the first one `blockTimeMs` from now (e.g. 75 s blocks scaled
-   * down, slower than a quote's TTL). Returns a function that stops it; `stopMining()` does too.
+   * Mines one block every `blockTimeMs` of real time, the first one `blockTimeMs` from now (e.g. a slow block
+   * that exceeds a quote's TTL). Returns a function that stops it; `stopMining()` does too.
    */
   autoMine(blockTimeMs: number): () => void {
     this.stopMining();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEVNET_POLICY, MAINNET_POLICY, assertSafeWindows } from "../src/policy.js";
+import { DEVNET_POLICY, MAINNET_POLICY, TESTNET_POLICY, ZCASH_BLOCK_SECONDS, assertSafeWindows, assertValidPolicy } from "../src/policy.js";
 import { zatToUsdUnits } from "../src/pricing.js";
 import { hashlockOf, newSecret } from "../src/secret.js";
 import { reviveSwap, toJson } from "../src/http.js";
@@ -13,6 +13,19 @@ describe("timeout policy", () => {
     for (const p of [MAINNET_POLICY, DEVNET_POLICY]) {
       expect(() => assertSafeWindows(p, p.zcashLockBlocks - 1, p.evmLockSeconds)).not.toThrow();
     }
+  });
+
+  it.each([
+    [MAINNET_POLICY, 144, 432, 288],
+    [TESTNET_POLICY, 96, 336, 324],
+  ] as const)("rejects the old window at NU7 speed: %o", (policy, oldBlocks, blocks, minimum) => {
+    expect(ZCASH_BLOCK_SECONDS).toBe(25);
+    expect(policy.zcashBlockSeconds).toBe(ZCASH_BLOCK_SECONDS);
+    expect(policy.zcashLockBlocks).toBe(blocks);
+    expect(() => assertValidPolicy(policy)).not.toThrow();
+    expect(() => assertValidPolicy({ ...policy, zcashLockBlocks: oldBlocks, safetyFactor: 2 })).toThrow(/unsafe timeouts/);
+    expect(() => assertSafeWindows(policy, minimum, policy.evmLockSeconds)).not.toThrow();
+    expect(() => assertSafeWindows(policy, minimum - 1, policy.evmLockSeconds)).toThrow(/unsafe timeouts/);
   });
 
   it("rejects a Zcash window that does not outlast the EVM lock by the safety factor", () => {

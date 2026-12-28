@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { adaptorClientFrom, evmClientFrom } from "../src/evm-adapters.js";
 import { type MakerEvmChainOptions, type TakerEvmChainOptions, connectEvmChain, createMaker, createTaker, zcashKeyFrom } from "../src/factories.js";
 import { Maker } from "../src/maker.js";
+import { MAINNET_POLICY } from "../src/policy.js";
 import { Taker } from "../src/taker.js";
 import type { Hex } from "../src/types.js";
 
@@ -90,7 +91,7 @@ describe("createMaker", () => {
       /zcashPayoutAddress/,
     );
     expect(() =>
-      createMaker({ zcash, evm: { base: maker }, price: async () => 1, policy: { zcashLockBlocks: 10, evmLockSeconds: 3600, zcashBlockSeconds: 75, minZcashConfirmations: 2, safetyFactor: 2 } }),
+      createMaker({ zcash, evm: { base: maker }, price: async () => 1, policy: { ...MAINNET_POLICY, zcashLockBlocks: 10 } }),
     ).toThrow(/unsafe timeouts/);
     expect(() => createMaker({ zcash: { ...zcash, network: "mainnet" }, evm: { base: maker }, price: async () => 1 })).toThrow(/durable store/);
   });

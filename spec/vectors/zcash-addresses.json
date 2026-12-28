@@ -176,28 +176,28 @@
     {
       "description": "the fixture HTLC redeem script (zcash-htlc.json, first script), mainnet",
       "network": "mainnet",
-      "redeemScript": "6382012088a820b4d7401b7a414202764d88c658a3b26e2ea8d80bf3280a9f9b43895f19e5da23882103eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b670350c72db17521033242c65ad329883d4a0dfcb81f717e648f02a60efd4f99226deb8e9aa1854f9f68ac",
-      "scriptHash": "62fc5367913c1fbc354c216cedc9b81ce14d93d4",
-      "address": "t3Tb1RahKz9GJnXTAXX5GzAfPAEfjscu4K5",
-      "scriptPubKey": "a91462fc5367913c1fbc354c216cedc9b81ce14d93d487",
+      "redeemScript": "6382012088a820b4d7401b7a414202764d88c658a3b26e2ea8d80bf3280a9f9b43895f19e5da23882103eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b670370c82db17521033242c65ad329883d4a0dfcb81f717e648f02a60efd4f99226deb8e9aa1854f9f68ac",
+      "scriptHash": "082be6a2a05dfbf3c49928b796ba0c6d1aecf9af",
+      "address": "t3KJpvhhQqtrEWDEYQrjeh2KPmn2eAxMAVg",
+      "scriptPubKey": "a914082be6a2a05dfbf3c49928b796ba0c6d1aecf9af87",
       "decodedNetwork": "mainnet"
     },
     {
       "description": "the fixture HTLC redeem script (zcash-htlc.json, first script), testnet",
       "network": "testnet",
-      "redeemScript": "6382012088a820b4d7401b7a414202764d88c658a3b26e2ea8d80bf3280a9f9b43895f19e5da23882103eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b670350c72db17521033242c65ad329883d4a0dfcb81f717e648f02a60efd4f99226deb8e9aa1854f9f68ac",
-      "scriptHash": "62fc5367913c1fbc354c216cedc9b81ce14d93d4",
-      "address": "t2FaCUFoTrbsgLE2uTG5KXnr2GitukjJxdo",
-      "scriptPubKey": "a91462fc5367913c1fbc354c216cedc9b81ce14d93d487",
+      "redeemScript": "6382012088a820b4d7401b7a414202764d88c658a3b26e2ea8d80bf3280a9f9b43895f19e5da23882103eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b670370c82db17521033242c65ad329883d4a0dfcb81f717e648f02a60efd4f99226deb8e9aa1854f9f68ac",
+      "scriptHash": "082be6a2a05dfbf3c49928b796ba0c6d1aecf9af",
+      "address": "t27J1yNoYiMTc3upHLbjhEeW2tGFp5ywuKp",
+      "scriptPubKey": "a914082be6a2a05dfbf3c49928b796ba0c6d1aecf9af87",
       "decodedNetwork": "testnet"
     },
     {
       "description": "the fixture HTLC redeem script (zcash-htlc.json, first script), regtest",
       "network": "regtest",
-      "redeemScript": "6382012088a820b4d7401b7a414202764d88c658a3b26e2ea8d80bf3280a9f9b43895f19e5da23882103eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b670350c72db17521033242c65ad329883d4a0dfcb81f717e648f02a60efd4f99226deb8e9aa1854f9f68ac",
-      "scriptHash": "62fc5367913c1fbc354c216cedc9b81ce14d93d4",
-      "address": "t2FaCUFoTrbsgLE2uTG5KXnr2GitukjJxdo",
-      "scriptPubKey": "a91462fc5367913c1fbc354c216cedc9b81ce14d93d487",
+      "redeemScript": "6382012088a820b4d7401b7a414202764d88c658a3b26e2ea8d80bf3280a9f9b43895f19e5da23882103eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b670370c82db17521033242c65ad329883d4a0dfcb81f717e648f02a60efd4f99226deb8e9aa1854f9f68ac",
+      "scriptHash": "082be6a2a05dfbf3c49928b796ba0c6d1aecf9af",
+      "address": "t27J1yNoYiMTc3upHLbjhEeW2tGFp5ywuKp",
+      "scriptPubKey": "a914082be6a2a05dfbf3c49928b796ba0c6d1aecf9af87",
       "decodedNetwork": "testnet"
     },
     {

@@ -414,7 +414,7 @@
     {
       "description": "not hex",
       "preSignature": "zz9e753f880a09d99cb8e2ebdff19cb1dfb5434d89e5be0a540c488d70f1d75df602641e0314a1a4b276ca05f11b492d4ee3b6aea195224c6a625559441511cc569731cc13b04e08bce118302aa3dc8dd8086b39e9de28fbac15630d2737b5e17445822691c3bd1bc96c41f4d937543c6cdffc8d76665b938d42c970d1fbb80c5844407cae65620f5b6de197c9e2562ed95262deb3b19ace57d757ebc0459abf2d53",
-      "error": "Input string must contain hex characters in even length"
+      "error": "hex string expected, got non-hex character \"zz\" at index 0"
     }
   ],
   "adaptErrors": [

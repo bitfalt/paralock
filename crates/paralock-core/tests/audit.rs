@@ -44,7 +44,7 @@ fn base_quote(maker_key: &PublicKey) -> Quote {
         rate: 40.0,
         maker_zcash_pubkey: Hex::from_bytes(maker_key.as_bytes()),
         maker_evm_address: Hex::new("0x6709a9c834a22dd371d447278641001f98811690").unwrap(),
-        zcash_lock_blocks: 144,
+        zcash_lock_blocks: 432,
         evm_lock_seconds: 3600,
         expires_at: 1_800_000_060,
         exact_out: false,
@@ -173,13 +173,13 @@ fn l1_policies_are_always_valid_and_windows_cannot_wrap() {
     // A refund height 10 blocks in the past, 0 blocks away, or just short of the rule: unsafe.
     assert!(protocol::assert_safe_windows(&MAINNET_POLICY, TIP - 10, TIP, 3600).is_err());
     assert!(protocol::assert_safe_windows(&MAINNET_POLICY, TIP, TIP, 3600).is_err());
-    assert!(protocol::assert_safe_windows(&MAINNET_POLICY, TIP + 95, TIP, 3600).is_err());
-    assert!(protocol::assert_safe_windows(&MAINNET_POLICY, TIP + 96, TIP, 3600).is_ok());
+    assert!(protocol::assert_safe_windows(&MAINNET_POLICY, TIP + 287, TIP, 3600).is_err());
+    assert!(protocol::assert_safe_windows(&MAINNET_POLICY, TIP + 288, TIP, 3600).is_ok());
     // The heights a binding used to subtract itself (wrapping to ~2^32 blocks): now simply unsafe.
     let (refund_height, tip) = (3_000_000u32, 3_000_100u32);
     assert!(protocol::assert_safe_windows(&MAINNET_POLICY, refund_height, tip, 3600).is_err());
     // The maker's last re-check before locking can't wrap either (an expiry already past).
-    assert!(protocol::assert_safe_to_lock(&MAINNET_POLICY, TIP + 144, TIP, 1_000, 5_000, 30).is_err());
+    assert!(protocol::assert_safe_to_lock(&MAINNET_POLICY, TIP + 432, TIP, 1_000, 5_000, 30).is_err());
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -244,7 +244,7 @@ fn adaptor_fixture(label: &str) -> AdaptorFixture {
         funding_txid: "ab".repeat(32),
         funding_vout: 0,
         amount_zat: quote.zec_amount_zat,
-        refund_height: TIP + 144,
+        refund_height: TIP + 432,
         refund_address: refund_addr.encode(),
         taker_evm_recipient: Hex::new("0x36e33698492d087ee35db0830ba305faf075d087").unwrap(),
         funding_expiry_height: Some(TIP + 40),
@@ -395,7 +395,7 @@ fn m1_verify_htlc_lock_rechecks_everything_before_the_preimage_is_revealed() {
         hashlock: secret.hashlock(),
         claim_pubkey: maker.public_key(),
         refund_pubkey: taker.public_key(),
-        refund_height: TIP + 144,
+        refund_height: TIP + 432,
     };
     let request = protocol::AcceptRequest {
         quote_id: quote.id.clone(),
@@ -568,25 +568,25 @@ fn m3_maker_cannot_sign_a_refund_that_is_valid_immediately() {
     let with_expiry = AdaptorProposal { funding_expiry_height: Some(TIP + 40), ..p };
     assert_eq!(check(&with_expiry).unwrap_err().code, ParalockErrorCode::UnsafeTimeouts);
     // A refund far in the future is refused by the refund-height bound.
-    let far = AdaptorProposal { refund_height: TIP + 289, ..with_expiry.clone() };
+    let far = AdaptorProposal { refund_height: TIP + 865, ..with_expiry.clone() };
     assert_eq!(check(&far).unwrap_err().message, "refund height is too far away");
     // A funding expiry beyond the bound, or at the tip.
     let late =
-        AdaptorProposal { refund_height: TIP + 144, funding_expiry_height: Some(TIP + 46), ..with_expiry.clone() };
+        AdaptorProposal { refund_height: TIP + 432, funding_expiry_height: Some(TIP + 46), ..with_expiry.clone() };
     assert!(check(&late).unwrap_err().message.contains("at most 45 blocks"));
     // The taker reusing the maker's key, or another amount.
     let same_key = AdaptorProposal {
-        refund_height: TIP + 144,
+        refund_height: TIP + 432,
         taker_zcash_pubkey: Hex::from_bytes(maker.public_key().as_bytes()),
         ..with_expiry.clone()
     };
     assert_eq!(check(&same_key).unwrap_err().message, "taker key must differ from the maker's");
-    let other_amount = AdaptorProposal { refund_height: TIP + 144, amount_zat: 1, ..with_expiry.clone() };
+    let other_amount = AdaptorProposal { refund_height: TIP + 432, amount_zat: 1, ..with_expiry.clone() };
     assert_eq!(check(&other_amount).unwrap_err().message, "lock amount must equal the quoted amount");
     // A sound proposal: the spends, with a time-locked refund.
-    let sound = AdaptorProposal { refund_height: TIP + 144, ..with_expiry };
+    let sound = AdaptorProposal { refund_height: TIP + 432, ..with_expiry };
     let spends = check(&sound).unwrap();
-    assert_eq!(spends.refund.tx().lock_time, TIP + 144);
+    assert_eq!(spends.refund.tx().lock_time, TIP + 432);
     assert_eq!(spends.claim.tx().lock_time, 0);
     // The low-level helper alone still refuses the immediately-valid refund height 0.
     assert!(protocol::assert_required_funding_expiry(None, TIP, 45).is_err());
@@ -625,22 +625,22 @@ fn m3_verify_accept_request_checks_key_window_and_expiry() {
             max_funding_expiry_blocks: protocol::MAX_FUNDING_EXPIRY_BLOCKS,
         })
     };
-    let htlc = check(&request(&maker.public_key(), TIP + 144, Some(TIP + 40))).unwrap();
+    let htlc = check(&request(&maker.public_key(), TIP + 432, Some(TIP + 40))).unwrap();
     assert_eq!(htlc.params().claim_pubkey, maker.public_key());
     // Without an expiry (a v1.0 taker): accepted; the maker then holds the reservation until the derived deadline.
-    assert!(check(&request(&maker.public_key(), TIP + 144, None)).is_ok());
+    assert!(check(&request(&maker.public_key(), TIP + 432, None)).is_ok());
     let stranger = KeyPair::random(&mut r).public_key();
-    assert_eq!(check(&request(&stranger, TIP + 144, None)).unwrap_err().message, "HTLC does not pay the maker's key");
+    assert_eq!(check(&request(&stranger, TIP + 432, None)).unwrap_err().message, "HTLC does not pay the maker's key");
     assert_eq!(
         check(&request(&maker.public_key(), TIP + 50, None)).unwrap_err().code,
         ParalockErrorCode::UnsafeTimeouts
     );
     assert_eq!(
-        check(&request(&maker.public_key(), TIP + 289, None)).unwrap_err().message,
+        check(&request(&maker.public_key(), TIP + 865, None)).unwrap_err().message,
         "refund height is too far away"
     );
-    assert!(check(&request(&maker.public_key(), TIP + 144, Some(TIP))).is_err());
-    let mut bad = request(&maker.public_key(), TIP + 144, None);
+    assert!(check(&request(&maker.public_key(), TIP + 432, Some(TIP))).is_err());
+    let mut bad = request(&maker.public_key(), TIP + 432, None);
     bad.redeem_script = Hex::new("0x00").unwrap();
     assert_eq!(check(&bad).unwrap_err().message, "redeemScript is not a Paralock HTLC");
 }

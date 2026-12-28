@@ -479,7 +479,7 @@ pub fn parse_quote(body: &Value) -> Result<Quote, ParalockError> {
 /// Bounds a taker enforces on every quote before locking anything.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct QuoteLimits {
-    /// Longest Zcash refund window accepted (blocks): caps how long a silent maker can strand your ZEC. Default 288.
+    /// Longest Zcash refund window accepted (blocks): caps how long a silent maker can strand your ZEC. Default 864 (~6 h).
     pub max_zcash_lock_blocks: u32,
     /// Shortest Zcash refund window accepted (blocks). Default 10.
     pub min_zcash_lock_blocks: u32,
@@ -497,7 +497,7 @@ pub struct QuoteLimits {
 
 /// Defaults of [`QuoteLimits`].
 pub const DEFAULT_QUOTE_LIMITS: QuoteLimits = QuoteLimits {
-    max_zcash_lock_blocks: 288,
+    max_zcash_lock_blocks: (21_600 / super::policy::ZCASH_BLOCK_SECONDS) as u32,
     min_zcash_lock_blocks: 10,
     min_evm_lock_seconds: 30,
     max_evm_lock_seconds: 86_400,
