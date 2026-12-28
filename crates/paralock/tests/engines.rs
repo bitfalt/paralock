@@ -504,7 +504,7 @@ async fn confirmed(w: &World, txid: &str) -> bool {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn slow_blocks_expire_the_quote_with_the_old_ordering_and_complete_with_the_new_one() {
     use paralock::ZcashNode;
-    // Blocks slower than the quote TTL, as on a real network (75 s blocks, 60 s quotes), scaled down.
+    // Simulate a slow block that exceeds the quote TTL.
     let mut limits = protocol::DEFAULT_MAKER_LIMITS;
     limits.quote_ttl_seconds = 1;
     let w = World::new(limits);

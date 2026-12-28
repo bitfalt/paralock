@@ -4,6 +4,13 @@ All notable changes to `paralock` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the crate follows [Semantic Versioning](https://semver.org/)
 (while it is 0.x, minor versions may break the API).
 
+## [0.1.2] - Unreleased
+
+### Fixed
+
+- Adopt the core's NU7 timeout defaults and re-export `ZCASH_BLOCK_SECONDS` and `TESTNET_POLICY`.
+  Upgrade both peers. Takers with the old 288-block cap reject the new 432-block mainnet quotes.
+
 ## [0.1.1] - 2026-10-12
 
 ### Changed

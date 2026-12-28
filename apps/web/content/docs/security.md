@@ -11,7 +11,7 @@ Paralock's goal is that neither party can take the other's funds, and that no th
 
 The SDK, the contracts and every change to them keep these rules:
 
-1. **Window ordering.** When the maker locks, the Zcash refund window must outlast the EVM lock by at least the policy's `safetyFactor` (2×), so whoever learns the secret can always use it in time. `assertSafeWindows` enforces this.
+1. **Window ordering.** The maker checks the estimated Zcash time left with `assertSafeWindows`. It requires at least 2× the EVM lock with `MAINNET_POLICY` and 4.5× with `TESTNET_POLICY`. Faster blocks can reduce that margin.
 2. **Verify before revealing.** The taker reveals the secret, or completes the adaptor signature, only after verifying the maker's EVM lock on-chain: recipient, token, amount, signer and time left.
 3. **Verify before funding (private mode).** The taker broadcasts the 2-of-2 funding only after it holds a valid maker signature on its time-locked refund. This is safe because Zcash v5 txids (ZIP 244) don't commit to signatures, so the funding txid can't change after signing.
 4. **Single-use secrets.** Hashlocks and escrow ids are never reusable: the contracts mark them settled forever.
@@ -28,7 +28,7 @@ The escrow contracts have no owner, admin, pause or upgrade function. Once funds
 
 | Can | Can't |
 |---|---|
-| Never lock, keeping your ZEC locked until the refund height. Your default limits cap that window at 288 blocks, about 6 hours at 75 seconds | Take your ZEC without the secret, which you reveal only by claiming its lock |
+| Never lock, keeping your ZEC locked until the refund height. Your default limits cap that window at 864 blocks, about 6 hours at 25 seconds | Take your ZEC without the secret, which you reveal only by claiming its lock |
 | Quote a poor rate. Pass your own `price` to reject quotes beyond `maxSlippageBps` (default 2%) | Get you to claim a lock with the wrong recipient, token or amount, or with too little time left: the taker checks each on-chain and refuses (`lock_mismatch`, `timeout`) |
 | Go offline mid-swap. You refund after the refund height | Withhold your refund in private mode: you fund only after verifying its signature on your refund |
 | See both legs of your swap and your network address | Make you sign for the wrong consensus branch: you check its branch id against your own node |
@@ -66,7 +66,7 @@ The engines believe your nodes. A malicious or broken Zcash node or EVM RPC endp
 | The maker's price | Only for the rate, never with your funds | `price` and `maxSlippageBps` on the taker |
 | Your own liveness | The taker must claim before expiry, with `minClaimWindowSeconds` to spare; the maker must claim the ZEC before the refund height | Durable stores, `resume` and `maker.start()` after restarts, supervised processes |
 | Your nodes | They report chain state | Run your own Zebra or Zakura node and EVM RPC; in Rust, a second EVM endpoint with `verify_rpc_url` |
-| The chains | Bounded reorgs, and transactions included within the windows | Confirmations, the 2× safety factor |
+| The chains | Bounded reorgs, and transactions included within the windows | Confirmations, the policy safety factor |
 
 ## Key management
 

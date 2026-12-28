@@ -107,7 +107,7 @@ source = "coingecko"                     # quotes are checked against this price
 # max_slippage_bps = 200                 # refuse quotes more than 2 % below your price
 # min_claim_window_seconds = 30          # time left on the maker's lock before claiming (the floor is 30)
 # min_evm_confirmations = 1
-# max_zcash_lock_blocks = 288            # longest your ZEC may stay locked if the maker vanishes
+# max_zcash_lock_blocks = 864            # longest your ZEC may stay locked if the maker vanishes
 # max_zec = "1000"
 
 # `paralock maker`. A maker on the open internet: keep the defaults, run it behind TLS, back up its store.
@@ -116,7 +116,7 @@ listen = "127.0.0.1:7420"
 # payout_address = "t1…"                 # where claimed ZEC goes (default: the maker key's address)
 # zcash_key_env = "PARALOCK_MAKER_ZCASH_KEY"  # default: [zcash].key_*
 spread_bps = 50
-policy = "mainnet"                       # mainnet | devnet (devnet is refused on mainnet)
+policy = "mainnet"                       # mainnet | testnet | devnet (only mainnet on mainnet)
 min_zec = "0.01"
 max_zec = "10"
 max_concurrent_swaps = 10
@@ -139,6 +139,9 @@ The example is written for mainnet so every field appears, but Paralock has no m
 ```toml title="Testnet" file="paralock.toml"
 network = "testnet"
 maker_url = "https://maker.example"
+
+[maker]
+policy = "testnet"                       # opt in to the testnet example's 4.5× margin
 
 [zcash]
 lightwalletd = "https://testnet.zec.rocks:443"

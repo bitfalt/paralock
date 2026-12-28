@@ -151,31 +151,31 @@ lanes:
 spans:
   - { from: 14, to: 54, label: "EVM lock: evmLockSeconds" }
   - { from: 14, to: 100, label: "Zcash time left when the maker locks: at least safetyFactor (2) × the EVM lock" }
-caption: "Not to scale. With MAINNET_POLICY, N is 144 blocks (about 3 h) after the taker builds its lock and the EVM lock lasts 1 h, so the maker has about an hour to lock, and at least another hour remains after T for its claim."
+caption: "At 25 s per block, MAINNET_POLICY allows about 3 h (432 blocks) before refund. The maker has about an hour to start its one-hour EVM lock. Not to scale."
 ```
 
 The rule: when the maker locks, the Zcash time left before N must be at least `safetyFactor` times the EVM lock. `assertSafeWindows(policy, blocksUntilRefund, evmLockSeconds)` enforces it by checking `blocksUntilRefund × zcashBlockSeconds ≥ evmLockSeconds × safetyFactor`, and throws `ParalockError("unsafe_timeouts")` otherwise.
 
 | Policy | Zcash window | Block time | EVM lock | Zcash confirmations | Safety factor |
 |---|---|---|---|---|---|
-| `MAINNET_POLICY` | 144 blocks (about 3 h) | 75 s | 3,600 s (1 h) | 2 | 2× |
-| `examples/testnet` | 96 blocks (about 2 h) | 75 s | 1,800 s (30 min) | 1 | 2× |
+| `MAINNET_POLICY` | 432 blocks (about 3 h) | 25 s | 3,600 s (1 h) | 2 | 2× |
+| `TESTNET_POLICY` | 336 blocks (about 2 h 20 min) | 25 s | 1,800 s (30 min) | 1 | 4.5× |
 | `DEVNET_POLICY` | 40 blocks (about 2 min) | 3 s | 45 s | 1 | 2× |
 
-Take `MAINNET_POLICY`. The EVM lock lasts 3,600 s, so when the maker locks, at least 2 × 3,600 = 7,200 s, or 96 blocks of 75 s, must remain before N. The taker sets N 144 blocks ahead when it builds its lock, so the maker has about 48 blocks (an hour) from then to lock; after that it abandons the swap instead of locking. And since T is one hour after the maker's lock, at least another hour of Zcash window remains after T.
+With `MAINNET_POLICY`, the maker needs 2 × 3,600 = 7,200 s left before N. At 25 s per block, that means 288 blocks. The taker sets N 432 blocks ahead. This leaves the maker 144 blocks (about an hour) to lock. After that, the maker abandons the swap. These times are estimates, not guarantees.
 
 The maker runs this check when the policy is created, when it accepts a swap, right before it locks, and again before sending the lock transaction, when it also refuses if fewer than `minEvmLockSecondsLeft` (30) seconds of EVM lock would remain.
 
-### Why the factor is 2×
+### Why the factor is at least 2×
 
 The ordering protects whoever learns the secret second: the maker. The taker reveals the secret by claiming, at the latest just before T. The maker then needs its Zcash claim mined before N. If N came first, the taker could claim the stablecoins and also refund the ZEC.
 
 `N > T` alone is not enough, because:
 
-- Zcash block times vary around 75 seconds. If blocks come faster, N arrives earlier in wall-clock time.
+- Zcash block times vary around 25 seconds. If blocks come faster, N arrives earlier in wall-clock time.
 - The maker needs time to see the claim, build its transaction, broadcast it and wait for confirmations, through mempool congestion or a short outage.
 
-A factor of 2 leaves at least as much time after T as the EVM lock itself lasted.
+At the expected block rate, a factor of 2 leaves at least as much time after T as the EVM lock lasted. The [testnet examples](/docs/testnet#the-testnet-policy) use 4.5 to allow for faster blocks.
 
 The taker has its own timing rule. A claim mined after T reverts, but its calldata still makes the secret public, and then the maker could claim the ZEC and refund the stablecoins. So the taker refuses to claim unless at least `minClaimWindowSeconds` (default 30 s) remain, both when it verifies the lock and right before it claims. On Ethereum L1, set it to several minutes.
 

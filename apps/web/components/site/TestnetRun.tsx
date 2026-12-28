@@ -1,5 +1,6 @@
 "use client";
 
+import { ZCASH_BLOCK_SECONDS } from "@paralock/zcash";
 import { useEffect, useRef, useState } from "react";
 import { CopyHash } from "@/components/ui/CopyHash";
 import { Icon } from "@/components/ui/Icon";
@@ -199,7 +200,7 @@ export function TestnetRun() {
 
       <figcaption className="run__foot">
         <span className="run__wait" data-on={waiting}>
-          {waiting ? "Waiting on Zcash: a block comes about every 75 s" : "Settled in 3 min 39 s. On Tempo, the lock and the claim were 2 s apart."}
+          {waiting ? `Waiting on Zcash: a block comes about every ${ZCASH_BLOCK_SECONDS} s` : "Settled in 3 min 39 s. On Tempo, the lock and the claim were 2 s apart."}
         </span>
         <button type="button" className="sim__replay" onClick={play} disabled={playing}>
           <Icon name="refresh" size={14} />

@@ -14,6 +14,7 @@
     "@noble/hashes": "^2.4.0",
     "@paralock/evm": "workspace:*",
     "@paralock/sdk": "workspace:*",
+    "@paralock/zcash": "workspace:*",
     "@scure/base": "^2.4.0",
     "github-slugger": "^2.0.0",
     "hast-util-to-jsx-runtime": "^2.3.6",

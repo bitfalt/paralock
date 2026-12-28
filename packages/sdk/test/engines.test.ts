@@ -413,7 +413,7 @@ function crashableNode(zcash: FakeZcash) {
 
 describe("reserve before broadcast (htlc)", () => {
   it("reproduces the slow-block quote expiry with the old ordering, and completes with the new one", async () => {
-    // Blocks slower than the quote TTL, as on a real network (75 s blocks, 60 s quotes), scaled down.
+    // Simulate a slow block that exceeds the quote TTL.
     const w = world({ makerLimits: { quoteTtlSeconds: 1 } });
     const maker = w.newMaker();
 

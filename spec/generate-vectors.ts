@@ -93,7 +93,7 @@ const asm = (script: Uint8Array): string =>
 
 const NETWORK = "testnet" as const;
 const TIP = 3_000_000;
-const REFUND_HEIGHT = TIP + 144;
+const REFUND_HEIGHT = TIP + sdk.MAINNET_POLICY.zcashLockBlocks;
 const FUNDING_EXPIRY = TIP + zcash.FUNDING_EXPIRY_DELTA;
 const BRANCH = zcash.BRANCH_ID_NU6_3;
 const BRANCH_NU5 = 0xc2d6d0b4;
@@ -317,7 +317,7 @@ function htlcVectors() {
     };
   };
   const scripts = [
-    scriptEntry("fixture HTLC: maker claims with the secret, taker refunds at tip + 144", baseParams),
+    scriptEntry(`fixture HTLC: maker claims with the secret, taker refunds at tip + ${sdk.MAINNET_POLICY.zcashLockBlocks}`, baseParams),
     ...[1, 16, 17, 127, 128, 255, 256, 32767, 32768, 65535, 65536, 8388607, 8388608, 499999999].map((height) =>
       scriptEntry(`refund height ${height}: minimal CScriptNum push`, { ...baseParams, refundHeight: height }),
     ),
@@ -1432,7 +1432,7 @@ async function pricingVectors() {
     rate: 49,
     makerZcashPubkey: hx(makerZcash.publicKey),
     makerEvmAddress: sdk.evmAddressOf(key("maker-evm-key").publicKey),
-    zcashLockBlocks: 144,
+    zcashLockBlocks: sdk.MAINNET_POLICY.zcashLockBlocks,
     evmLockSeconds: 3600,
     expiresAt: 1_800_000_060,
   };
@@ -1474,30 +1474,35 @@ function thrownCode(fn: () => unknown): { code: string; message: string } | unde
 // policy.json
 
 function policyVectors() {
-  const policies = { mainnet: sdk.MAINNET_POLICY, devnet: sdk.DEVNET_POLICY };
+  const policies = { mainnet: sdk.MAINNET_POLICY, testnet: sdk.TESTNET_POLICY, devnet: sdk.DEVNET_POLICY };
   const windows = [
-    { description: "mainnet defaults at quote time: 144 blocks × 75 s = 10,800 s ≥ 2 × 3,600 s", policy: "mainnet", blocksUntilZcashRefund: 144, evmLockSeconds: 3600 },
-    { description: "mainnet boundary: 96 × 75 = 7,200 = 2 × 3,600 (equality is safe)", policy: "mainnet", blocksUntilZcashRefund: 96, evmLockSeconds: 3600 },
-    { description: "mainnet: 95 blocks is one block short", policy: "mainnet", blocksUntilZcashRefund: 95, evmLockSeconds: 3600 },
+    { description: "mainnet defaults at quote time: 432 blocks × 25 s = 10,800 s ≥ 2 × 3,600 s", policy: "mainnet", blocksUntilZcashRefund: sdk.MAINNET_POLICY.zcashLockBlocks, evmLockSeconds: 3600 },
+    { description: "mainnet boundary: 288 × 25 = 7,200 = 2 × 3,600 (equality is safe)", policy: "mainnet", blocksUntilZcashRefund: 288, evmLockSeconds: 3600 },
+    { description: "mainnet: 287 blocks is one block short", policy: "mainnet", blocksUntilZcashRefund: 287, evmLockSeconds: 3600 },
     { description: "mainnet: refund height already reached (0 blocks)", policy: "mainnet", blocksUntilZcashRefund: 0, evmLockSeconds: 3600 },
     { description: "mainnet: refund height passed (negative)", policy: "mainnet", blocksUntilZcashRefund: -5, evmLockSeconds: 3600 },
-    { description: "mainnet, re-check before locking with only 1,800 s of EVM lock: 48 blocks suffice", policy: "mainnet", blocksUntilZcashRefund: 48, evmLockSeconds: 1800 },
+    { description: "mainnet, re-check before locking with only 1,800 s of EVM lock: 144 blocks suffice", policy: "mainnet", blocksUntilZcashRefund: 144, evmLockSeconds: 1800 },
+    { description: "testnet boundary: 324 × 25 = 8,100 = 4.5 × 1,800", policy: "testnet", blocksUntilZcashRefund: 324, evmLockSeconds: 1800 },
+    { description: "testnet: 323 blocks is one block short", policy: "testnet", blocksUntilZcashRefund: 323, evmLockSeconds: 1800 },
     { description: "devnet defaults: 40 × 3 = 120 s ≥ 2 × 45 s", policy: "devnet", blocksUntilZcashRefund: 40, evmLockSeconds: 45 },
     { description: "devnet boundary: 30 × 3 = 90 = 2 × 45", policy: "devnet", blocksUntilZcashRefund: 30, evmLockSeconds: 45 },
     { description: "devnet: 29 blocks", policy: "devnet", blocksUntilZcashRefund: 29, evmLockSeconds: 45 },
   ].map((w) => {
-    const error = thrownCode(() => sdk.assertSafeWindows(policies[w.policy as "mainnet" | "devnet"], w.blocksUntilZcashRefund, w.evmLockSeconds));
+    const error = thrownCode(() => sdk.assertSafeWindows(policies[w.policy as keyof typeof policies], w.blocksUntilZcashRefund, w.evmLockSeconds));
     return { ...w, safe: error === undefined, ...(error ? { error } : {}) };
   });
   const policyChecks = [
     { description: "MAINNET_POLICY", policy: sdk.MAINNET_POLICY },
+    { description: "TESTNET_POLICY", policy: sdk.TESTNET_POLICY },
+    { description: "old mainnet window at NU7 speed", policy: { ...sdk.MAINNET_POLICY, zcashLockBlocks: 144 } },
+    { description: "old testnet window at NU7 speed", policy: { ...sdk.TESTNET_POLICY, zcashLockBlocks: 96, safetyFactor: 2 } },
     { description: "DEVNET_POLICY", policy: sdk.DEVNET_POLICY },
-    { description: "safetyFactor 1 with an equal window (75 s blocks, 48 blocks, 3600 s)", policy: { ...sdk.MAINNET_POLICY, zcashLockBlocks: 48, safetyFactor: 1 } },
+    { description: "safetyFactor 1 with an equal window (25 s blocks, 144 blocks, 3600 s)", policy: { ...sdk.MAINNET_POLICY, zcashLockBlocks: 144, safetyFactor: 1 } },
     { description: "safetyFactor 0.5", policy: { ...sdk.MAINNET_POLICY, safetyFactor: 0.5 } },
     { description: "zcashLockBlocks 0", policy: { ...sdk.MAINNET_POLICY, zcashLockBlocks: 0 } },
     { description: "minZcashConfirmations 0", policy: { ...sdk.MAINNET_POLICY, minZcashConfirmations: 0 } },
-    { description: "fractional zcashBlockSeconds", policy: { ...sdk.MAINNET_POLICY, zcashBlockSeconds: 75.5 } },
-    { description: "a window that is unsafe by itself (95 blocks for a 3600 s lock)", policy: { ...sdk.MAINNET_POLICY, zcashLockBlocks: 95 } },
+    { description: "fractional zcashBlockSeconds", policy: { ...sdk.MAINNET_POLICY, zcashBlockSeconds: 25.5 } },
+    { description: "a window that is unsafe by itself (287 blocks for a 3600 s lock)", policy: { ...sdk.MAINNET_POLICY, zcashLockBlocks: 287 } },
   ].map((p) => {
     const error = thrownCode(() => sdk.assertValidPolicy(p.policy));
     return { ...p, valid: error === undefined, ...(error ? { error } : {}) };
@@ -1517,7 +1522,7 @@ function policyVectors() {
     rate: 49.75,
     makerZcashPubkey: hx(makerZcash.publicKey),
     makerEvmAddress: sdk.evmAddressOf(key("maker-evm-key").publicKey),
-    zcashLockBlocks: 144,
+    zcashLockBlocks: sdk.MAINNET_POLICY.zcashLockBlocks,
     evmLockSeconds: 3600,
     expiresAt: now + 60,
   };
@@ -1534,7 +1539,8 @@ function policyVectors() {
     { description: "maker EVM address zero", quote: { ...quote, makerEvmAddress: `0x${"00".repeat(20)}` } },
     { description: "amount over the taker's 1,000 ZEC maximum", quote: { ...quote, zecAmountZat: "100000000001" } },
     { description: "Zcash window of 9 blocks (minimum 10)", quote: { ...quote, zcashLockBlocks: 9 } },
-    { description: "Zcash window of 289 blocks (maximum 288)", quote: { ...quote, zcashLockBlocks: 289 } },
+    { description: "Zcash window at the maximum", quote: { ...quote, zcashLockBlocks: 864 } },
+    { description: "Zcash window of 865 blocks (maximum 864)", quote: { ...quote, zcashLockBlocks: 865 } },
     { description: "EVM lock of 29 s (minimum 30)", quote: { ...quote, evmLockSeconds: 29 } },
     { description: "EVM lock of 86,401 s (maximum 86,400)", quote: { ...quote, evmLockSeconds: 86_401 } },
     { description: "expires exactly 5 s from now: accepted", quote: { ...quote, expiresAt: now + 5 } },

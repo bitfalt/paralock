@@ -24,7 +24,7 @@ const tip = await rpc.getBlockCount();
 const branchId = await rpc.getNextBranchId(); // always sign with the node's next branch id
 
 const htlc = createHtlc(
-  { hashlock, claimPubkey: maker.publicKey, refundPubkey: taker.publicKey, refundHeight: tip + 144 },
+  { hashlock, claimPubkey: maker.publicKey, refundPubkey: taker.publicKey, refundHeight: tip + 432 },
   network,
 );
 

@@ -18,7 +18,7 @@ pub(crate) fn swap() -> Swap {
         rate: 49.75,
         maker_zcash_pubkey: Hex::new(format!("0x02{}", "11".repeat(32))).unwrap(),
         maker_evm_address: Hex::new(format!("0x{}", "22".repeat(20))).unwrap(),
-        zcash_lock_blocks: 144,
+        zcash_lock_blocks: 432,
         evm_lock_seconds: 3600,
         expires_at: 1_800_000_060,
         exact_out: false,
@@ -31,7 +31,7 @@ pub(crate) fn swap() -> Swap {
         zcash: ZcashLeg {
             htlc_address: "t2H3A1e4TNjy9fzcAxQ8Px1H2JG9bHfWNW8".into(),
             redeem_script: Hex::new("0x51").unwrap(),
-            refund_height: 3_000_144,
+            refund_height: 3_000_432,
             amount_zat: 100_000_000,
             funding_txid: None,
             funding_vout: None,

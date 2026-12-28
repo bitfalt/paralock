@@ -2,11 +2,18 @@
   "description": "Timeout policy and quote validation. assertSafeWindows(policy, blocks, seconds) is safe iff blocks × zcashBlockSeconds ≥ seconds × safetyFactor. validateQuote checks are run against `context` (now = 1800000000).",
   "policies": {
     "mainnet": {
-      "zcashLockBlocks": 144,
+      "zcashLockBlocks": 432,
       "evmLockSeconds": 3600,
-      "zcashBlockSeconds": 75,
+      "zcashBlockSeconds": 25,
       "minZcashConfirmations": 2,
       "safetyFactor": 2
+    },
+    "testnet": {
+      "zcashLockBlocks": 336,
+      "evmLockSeconds": 1800,
+      "zcashBlockSeconds": 25,
+      "minZcashConfirmations": 1,
+      "safetyFactor": 4.5
     },
     "devnet": {
       "zcashLockBlocks": 40,
@@ -18,7 +25,7 @@
   },
   "defaults": {
     "DEFAULT_QUOTE_LIMITS": {
-      "maxZcashLockBlocks": 288,
+      "maxZcashLockBlocks": 864,
       "minZcashLockBlocks": 10,
       "minEvmLockSeconds": 30,
       "maxEvmLockSeconds": 86400,
@@ -27,7 +34,7 @@
       "maxSlippageBps": 200
     },
     "DEFAULT_TAKER_LIMITS": {
-      "maxZcashLockBlocks": 288,
+      "maxZcashLockBlocks": 864,
       "minZcashLockBlocks": 10,
       "minEvmLockSeconds": 30,
       "maxEvmLockSeconds": 86400,
@@ -64,28 +71,28 @@
   },
   "safeWindows": [
     {
-      "description": "mainnet defaults at quote time: 144 blocks × 75 s = 10,800 s ≥ 2 × 3,600 s",
+      "description": "mainnet defaults at quote time: 432 blocks × 25 s = 10,800 s ≥ 2 × 3,600 s",
       "policy": "mainnet",
-      "blocksUntilZcashRefund": 144,
+      "blocksUntilZcashRefund": 432,
       "evmLockSeconds": 3600,
       "safe": true
     },
     {
-      "description": "mainnet boundary: 96 × 75 = 7,200 = 2 × 3,600 (equality is safe)",
+      "description": "mainnet boundary: 288 × 25 = 7,200 = 2 × 3,600 (equality is safe)",
       "policy": "mainnet",
-      "blocksUntilZcashRefund": 96,
+      "blocksUntilZcashRefund": 288,
       "evmLockSeconds": 3600,
       "safe": true
     },
     {
-      "description": "mainnet: 95 blocks is one block short",
+      "description": "mainnet: 287 blocks is one block short",
       "policy": "mainnet",
-      "blocksUntilZcashRefund": 95,
+      "blocksUntilZcashRefund": 287,
       "evmLockSeconds": 3600,
       "safe": false,
       "error": {
         "code": "unsafe_timeouts",
-        "message": "unsafe timeouts: Zcash refund in ~7125s must be at least 2x the EVM lock (3600s)"
+        "message": "unsafe timeouts: Zcash refund in ~7175s must be at least 2x the EVM lock (3600s)"
       }
     },
     {
@@ -107,15 +114,33 @@
       "safe": false,
       "error": {
         "code": "unsafe_timeouts",
-        "message": "unsafe timeouts: Zcash refund in ~-375s must be at least 2x the EVM lock (3600s)"
+        "message": "unsafe timeouts: Zcash refund in ~-125s must be at least 2x the EVM lock (3600s)"
       }
     },
     {
-      "description": "mainnet, re-check before locking with only 1,800 s of EVM lock: 48 blocks suffice",
+      "description": "mainnet, re-check before locking with only 1,800 s of EVM lock: 144 blocks suffice",
       "policy": "mainnet",
-      "blocksUntilZcashRefund": 48,
+      "blocksUntilZcashRefund": 144,
       "evmLockSeconds": 1800,
       "safe": true
+    },
+    {
+      "description": "testnet boundary: 324 × 25 = 8,100 = 4.5 × 1,800",
+      "policy": "testnet",
+      "blocksUntilZcashRefund": 324,
+      "evmLockSeconds": 1800,
+      "safe": true
+    },
+    {
+      "description": "testnet: 323 blocks is one block short",
+      "policy": "testnet",
+      "blocksUntilZcashRefund": 323,
+      "evmLockSeconds": 1800,
+      "safe": false,
+      "error": {
+        "code": "unsafe_timeouts",
+        "message": "unsafe timeouts: Zcash refund in ~8075s must be at least 4.5x the EVM lock (1800s)"
+      }
     },
     {
       "description": "devnet defaults: 40 × 3 = 120 s ≥ 2 × 45 s",
@@ -147,13 +172,54 @@
     {
       "description": "MAINNET_POLICY",
       "policy": {
-        "zcashLockBlocks": 144,
+        "zcashLockBlocks": 432,
         "evmLockSeconds": 3600,
-        "zcashBlockSeconds": 75,
+        "zcashBlockSeconds": 25,
         "minZcashConfirmations": 2,
         "safetyFactor": 2
       },
       "valid": true
+    },
+    {
+      "description": "TESTNET_POLICY",
+      "policy": {
+        "zcashLockBlocks": 336,
+        "evmLockSeconds": 1800,
+        "zcashBlockSeconds": 25,
+        "minZcashConfirmations": 1,
+        "safetyFactor": 4.5
+      },
+      "valid": true
+    },
+    {
+      "description": "old mainnet window at NU7 speed",
+      "policy": {
+        "zcashLockBlocks": 144,
+        "evmLockSeconds": 3600,
+        "zcashBlockSeconds": 25,
+        "minZcashConfirmations": 2,
+        "safetyFactor": 2
+      },
+      "valid": false,
+      "error": {
+        "code": "unsafe_timeouts",
+        "message": "unsafe timeouts: Zcash refund in ~3600s must be at least 2x the EVM lock (3600s)"
+      }
+    },
+    {
+      "description": "old testnet window at NU7 speed",
+      "policy": {
+        "zcashLockBlocks": 96,
+        "evmLockSeconds": 1800,
+        "zcashBlockSeconds": 25,
+        "minZcashConfirmations": 1,
+        "safetyFactor": 2
+      },
+      "valid": false,
+      "error": {
+        "code": "unsafe_timeouts",
+        "message": "unsafe timeouts: Zcash refund in ~2400s must be at least 2x the EVM lock (1800s)"
+      }
     },
     {
       "description": "DEVNET_POLICY",
@@ -167,11 +233,11 @@
       "valid": true
     },
     {
-      "description": "safetyFactor 1 with an equal window (75 s blocks, 48 blocks, 3600 s)",
+      "description": "safetyFactor 1 with an equal window (25 s blocks, 144 blocks, 3600 s)",
       "policy": {
-        "zcashLockBlocks": 48,
+        "zcashLockBlocks": 144,
         "evmLockSeconds": 3600,
-        "zcashBlockSeconds": 75,
+        "zcashBlockSeconds": 25,
         "minZcashConfirmations": 2,
         "safetyFactor": 1
       },
@@ -180,9 +246,9 @@
     {
       "description": "safetyFactor 0.5",
       "policy": {
-        "zcashLockBlocks": 144,
+        "zcashLockBlocks": 432,
         "evmLockSeconds": 3600,
-        "zcashBlockSeconds": 75,
+        "zcashBlockSeconds": 25,
         "minZcashConfirmations": 2,
         "safetyFactor": 0.5
       },
@@ -197,7 +263,7 @@
       "policy": {
         "zcashLockBlocks": 0,
         "evmLockSeconds": 3600,
-        "zcashBlockSeconds": 75,
+        "zcashBlockSeconds": 25,
         "minZcashConfirmations": 2,
         "safetyFactor": 2
       },
@@ -210,9 +276,9 @@
     {
       "description": "minZcashConfirmations 0",
       "policy": {
-        "zcashLockBlocks": 144,
+        "zcashLockBlocks": 432,
         "evmLockSeconds": 3600,
-        "zcashBlockSeconds": 75,
+        "zcashBlockSeconds": 25,
         "minZcashConfirmations": 0,
         "safetyFactor": 2
       },
@@ -225,9 +291,9 @@
     {
       "description": "fractional zcashBlockSeconds",
       "policy": {
-        "zcashLockBlocks": 144,
+        "zcashLockBlocks": 432,
         "evmLockSeconds": 3600,
-        "zcashBlockSeconds": 75.5,
+        "zcashBlockSeconds": 25.5,
         "minZcashConfirmations": 2,
         "safetyFactor": 2
       },
@@ -238,25 +304,25 @@
       }
     },
     {
-      "description": "a window that is unsafe by itself (95 blocks for a 3600 s lock)",
+      "description": "a window that is unsafe by itself (287 blocks for a 3600 s lock)",
       "policy": {
-        "zcashLockBlocks": 95,
+        "zcashLockBlocks": 287,
         "evmLockSeconds": 3600,
-        "zcashBlockSeconds": 75,
+        "zcashBlockSeconds": 25,
         "minZcashConfirmations": 2,
         "safetyFactor": 2
       },
       "valid": false,
       "error": {
         "code": "unsafe_timeouts",
-        "message": "unsafe timeouts: Zcash refund in ~7125s must be at least 2x the EVM lock (3600s)"
+        "message": "unsafe timeouts: Zcash refund in ~7175s must be at least 2x the EVM lock (3600s)"
       }
     }
   ],
   "quoteValidation": {
     "context": {
       "limits": {
-        "maxZcashLockBlocks": 288,
+        "maxZcashLockBlocks": 864,
         "minZcashLockBlocks": 10,
         "minEvmLockSeconds": 30,
         "maxEvmLockSeconds": 86400,
@@ -292,7 +358,7 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
           "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-          "zcashLockBlocks": 144,
+          "zcashLockBlocks": 432,
           "evmLockSeconds": 3600,
           "expiresAt": 1800000060
         },
@@ -313,7 +379,7 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
           "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-          "zcashLockBlocks": 144,
+          "zcashLockBlocks": 432,
           "evmLockSeconds": 3600,
           "expiresAt": 1800000060
         },
@@ -333,7 +399,7 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
           "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-          "zcashLockBlocks": 144,
+          "zcashLockBlocks": 432,
           "evmLockSeconds": 3600,
           "expiresAt": 1800000060
         },
@@ -354,7 +420,7 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
           "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-          "zcashLockBlocks": 144,
+          "zcashLockBlocks": 432,
           "evmLockSeconds": 3600,
           "expiresAt": 1800000060
         },
@@ -379,7 +445,7 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
           "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-          "zcashLockBlocks": 144,
+          "zcashLockBlocks": 432,
           "evmLockSeconds": 3600,
           "expiresAt": 1800000060
         },
@@ -404,7 +470,7 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
           "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-          "zcashLockBlocks": 144,
+          "zcashLockBlocks": 432,
           "evmLockSeconds": 3600,
           "expiresAt": 1800000060
         },
@@ -429,7 +495,7 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
           "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-          "zcashLockBlocks": 144,
+          "zcashLockBlocks": 432,
           "evmLockSeconds": 3600,
           "expiresAt": 1800000060
         },
@@ -454,7 +520,7 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x020000000000000000000000000000000000000000000000000000000000000000",
           "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-          "zcashLockBlocks": 144,
+          "zcashLockBlocks": 432,
           "evmLockSeconds": 3600,
           "expiresAt": 1800000060
         },
@@ -479,7 +545,7 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
           "makerEvmAddress": "0x0000000000000000000000000000000000000000",
-          "zcashLockBlocks": 144,
+          "zcashLockBlocks": 432,
           "evmLockSeconds": 3600,
           "expiresAt": 1800000060
         },
@@ -504,7 +570,7 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
           "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-          "zcashLockBlocks": 144,
+          "zcashLockBlocks": 432,
           "evmLockSeconds": 3600,
           "expiresAt": 1800000060
         },
@@ -536,11 +602,11 @@
         "accepted": false,
         "error": {
           "code": "quote_rejected",
-          "message": "Zcash lock of 9 blocks is outside 10–288"
+          "message": "Zcash lock of 9 blocks is outside 10–864"
         }
       },
       {
-        "description": "Zcash window of 289 blocks (maximum 288)",
+        "description": "Zcash window at the maximum",
         "quote": {
           "id": "00000000-0000-4000-8000-000000000001",
           "direction": "ZEC_TO_USD",
@@ -554,14 +620,35 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
           "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-          "zcashLockBlocks": 289,
+          "zcashLockBlocks": 864,
+          "evmLockSeconds": 3600,
+          "expiresAt": 1800000060
+        },
+        "accepted": true
+      },
+      {
+        "description": "Zcash window of 865 blocks (maximum 864)",
+        "quote": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "direction": "ZEC_TO_USD",
+          "mode": "htlc",
+          "chain": "tempo",
+          "chainId": 42431,
+          "zecAmountZat": "100000000",
+          "usdAmount": "49745025",
+          "token": "0x20c0000000000000000000006a37DA5C996874BE",
+          "tokenSymbol": "OUSD",
+          "rate": 49.75,
+          "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
+          "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
+          "zcashLockBlocks": 865,
           "evmLockSeconds": 3600,
           "expiresAt": 1800000060
         },
         "accepted": false,
         "error": {
           "code": "quote_rejected",
-          "message": "Zcash lock of 289 blocks is outside 10–288"
+          "message": "Zcash lock of 865 blocks is outside 10–864"
         }
       },
       {
@@ -579,7 +666,7 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
           "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-          "zcashLockBlocks": 144,
+          "zcashLockBlocks": 432,
           "evmLockSeconds": 29,
           "expiresAt": 1800000060
         },
@@ -604,7 +691,7 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
           "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-          "zcashLockBlocks": 144,
+          "zcashLockBlocks": 432,
           "evmLockSeconds": 86401,
           "expiresAt": 1800000060
         },
@@ -629,7 +716,7 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
           "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-          "zcashLockBlocks": 144,
+          "zcashLockBlocks": 432,
           "evmLockSeconds": 3600,
           "expiresAt": 1800000005
         },
@@ -650,7 +737,7 @@
           "rate": 49.75,
           "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
           "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-          "zcashLockBlocks": 144,
+          "zcashLockBlocks": 432,
           "evmLockSeconds": 3600,
           "expiresAt": 1800000004
         },

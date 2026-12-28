@@ -56,9 +56,9 @@ Keep both keys. The taker's key signs htlc-mode refunds, so losing it can strand
 
 ### Get TAZ into the transparent address
 
-Paralock spends from a transparent address (`tm…`). The [Valar faucet](https://faucet.testnet.valargroup.dev) pays on the NU7 chain that this example uses; for the first public runs, its TAZ went to a zcash-devtool wallet and from there to the taker's `tm…` address. Whatever wallet you use must follow the same side of the testnet split (see the note below). Wait for one confirmation (about 75 seconds).
+Paralock spends from a transparent address (`tm…`). The [Valar faucet](https://faucet.testnet.valargroup.dev) pays on the NU7 chain that this example uses; for the first public runs, its TAZ went to a zcash-devtool wallet and from there to the taker's `tm…` address. Whatever wallet you use must follow the same side of the testnet split (see the note below). Wait for one confirmation (about 25 seconds).
 
-> **Note:** Zcash testnet is currently split in two. `testnet.zec.rocks`, the server this example uses, follows the NU7 chain that Zakura activated (consensus branch `0x77190ad9`), while Zebra, many faucets and explorers such as zexplorer.app follow the NU6.3 chain (branch `0x37a5165b`). Paralock works on either chain, but your lightwalletd server or node must be on the same chain as your TAZ: coins received on one chain don't exist on the other. [The Zcash testnet split](/docs/networks#the-zcash-testnet-split) explains how to check which chain a server or a faucet follows.
+> **Note:** Check that your wallet, faucet and server follow the same chain. The [testnet split](/docs/networks#the-zcash-testnet-split) affected the first runs. Read the current branch id from the node, not from an old transaction.
 
 ## Run it
 
@@ -79,7 +79,7 @@ The example first prints the taker's address and its confirmed TAZ balance, and 
 
 ```ts
 const zcash = new LightwalletdClient("testnet.zec.rocks:443");
-const maker = createMaker({ zcash: { network: "testnet", node: zcash, key }, evm: { tempo: { …, token: OUSD } }, price: zecUsdPrice(), policy });
+const maker = createMaker({ zcash: { network: "testnet", node: zcash, key }, evm: { tempo: { …, token: OUSD } }, price: zecUsdPrice(), policy: TESTNET_POLICY });
 const taker = createTaker({ zcash: { network: "testnet", node: zcash, key }, evm: { tempo: { …, tokens: [OUSD] } }, maker });
 const quote = await taker.quote(20_000_000n, "tempo", "adaptor");
 const swap = await taker.swap(quote);
@@ -89,7 +89,7 @@ Both parties share one `LightwalletdClient`, which implements the same `ZcashNod
 
 ## Timing
 
-Zcash testnet blocks come about every 75 seconds, so a swap takes a few minutes, most of it spent waiting for Zcash blocks:
+Zcash testnet blocks come about every 25 seconds, so a swap takes a few minutes, most of it spent waiting for Zcash blocks:
 
 1. The maker accepts the swap and reserves the OUSD before the taker broadcasts anything, so the 60-second quote only has to last a few seconds. Then the taker's funding needs one block to confirm.
 2. The maker polls every 15 seconds, sees the confirmed funding and locks OUSD. Tempo confirms in under a second.
@@ -102,19 +102,21 @@ Run 2 above took 3 min 39 s from the maker's acceptance to its Zcash claim. The 
 
 ## The testnet policy
 
-The example passes its own timeout policy to the maker:
+Both examples pass `TESTNET_POLICY` to the maker. The TypeScript SDK defines it as follows:
 
 ```ts
 const TESTNET_POLICY: TimeoutPolicy = {
-  zcashLockBlocks: 96,       // refund height N = tip + 96 blocks: about 2 hours at 75 s
+  zcashLockBlocks: 8_400 / ZCASH_BLOCK_SECONDS, // 336 blocks, about 2 h 20 min
   evmLockSeconds: 1800,      // expiry T = 30 minutes after the maker locks
-  zcashBlockSeconds: 75,     // used to compare the two clocks
+  zcashBlockSeconds: ZCASH_BLOCK_SECONDS,
   minZcashConfirmations: 1,  // the maker waits for one confirmation of the funding and of its own claim
-  safetyFactor: 2,           // the Zcash time left must be at least 2× the EVM lock
+  safetyFactor: 4.5,         // allow for fast runs on testnet
 };
 ```
 
-When the maker locks, at least 2 × 1,800 = 3,600 seconds (48 blocks) must remain before N. N starts 96 blocks out, so the maker has about 48 blocks (an hour) after the taker builds its lock to lock the OUSD, or it abandons the swap. Whoever learns the secret always has time to use it. [How it works](/docs/how-it-works#timelines) explains the rule; `MAINNET_POLICY` uses 144 blocks and a one-hour EVM lock.
+The maker needs 4.5 × 1,800 / 25 = 324 blocks left before N. That leaves 12 blocks for funding and confirmation. The maker abandons the swap if the window gets too short.
+
+Why more than two hours? A 1,000-block testnet sample averaged 11.53 s per block. At 11.5 s, 288 blocks last only 3,312 seconds. With 324 blocks left, the maker would have 3,726 seconds, more than twice the EVM lock. Block times can still vary. See [How it works](/docs/how-it-works#timelines).
 
 ## If a swap stalls
 
@@ -146,7 +148,7 @@ const taker = createTaker({
 
 for (const swap of await taker.pendingSwaps()) {
   console.log(`${swap.id}: ${swap.status}, refund opens at block ${swap.zcash.refundHeight}`);
-  await taker.refund(swap.id); // waits for the refund height (about 75 s per block), then broadcasts
+  await taker.refund(swap.id); // waits for the refund height (about 25 s per block), then broadcasts
 }
 zcash.close();
 ```

@@ -95,6 +95,8 @@ token = { address = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", symbol = "USDC
 - `[taker]` sets slippage, the claim window and the longest acceptable Zcash lock; `[maker]` the listen address,
   payout address, spread, policy, limits and the HTTP server limits (CORS, rate limit, a client-address header behind
   a proxy, timeouts, connection caps).
+- On testnet, set `maker.policy = "testnet"` for the examples' 4.5× margin. Without an explicit policy,
+  the CLI uses the mainnet windows (432 blocks and one hour) except on regtest.
 - Swap stores live in `store_dir` (default `<state>/rust-<network>`), `taker/` and `maker/`. They hold secrets and
   per-swap keys: back them up and keep them private. The format differs from the TypeScript SDK's stores.
 

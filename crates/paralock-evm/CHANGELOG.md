@@ -3,6 +3,12 @@
 All notable changes to `paralock-evm`. The crate follows [Semantic Versioning](https://semver.org); while it is 0.x,
 minor versions may break the API.
 
+## [0.1.2] - Unreleased
+
+### Changed
+
+- Align the crate version with the NU7 timeout update. No EVM behavior changes.
+
 ## [0.1.1] - 2026-10-12
 
 ### Changed

@@ -49,9 +49,9 @@ pub use error::{ErrorBody, ParalockError, ParalockErrorCode};
 pub use messages::{AcceptRequest, AdaptorPreSignatureRequest, AdaptorProposal, AdaptorProposalAccepted};
 pub use policy::{
     DEVNET_POLICY, FUNDING_BROADCAST_MARGIN_BLOCKS, FUNDING_EXPIRY_MARGIN_BLOCKS, MAINNET_POLICY,
-    MAX_FUNDING_EXPIRY_BLOCKS, TimeoutPolicy, TimeoutPolicyParams, assert_funding_broadcastable,
-    assert_optional_funding_expiry, assert_refund_window, assert_required_funding_expiry, assert_safe_to_lock,
-    assert_safe_windows, derived_funding_deadline, funding_past_expiry,
+    MAX_FUNDING_EXPIRY_BLOCKS, TESTNET_POLICY, TimeoutPolicy, TimeoutPolicyParams, ZCASH_BLOCK_SECONDS,
+    assert_funding_broadcastable, assert_optional_funding_expiry, assert_refund_window, assert_required_funding_expiry,
+    assert_safe_to_lock, assert_safe_windows, derived_funding_deadline, funding_past_expiry,
 };
 pub use pricing::{maker_rate, quote_exact_in, quote_exact_out, usd_units_to_zat, zat_to_usd_units};
 pub use privacy::{PrivacyOptions, STANDARD_AMOUNTS_ZAT, fresh_evm_account, is_standard_amount, new_secret};

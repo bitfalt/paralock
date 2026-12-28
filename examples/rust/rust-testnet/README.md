@@ -12,8 +12,8 @@ What it shows:
   Moderato (the same record as [`contracts/deployments/42431.json`](../../../contracts/deployments/42431.json)) and
   `known_network(42431)` the RPC and explorer. Tempo has no native gas token: every account pays fees in pathUSD
   (`EvmChainOptions::fee_token`).
-- **A testnet timeout policy** (`TimeoutPolicy::new`): with ~75 s blocks the TAZ stays refundable for 96 blocks (~2 h)
-  and the OUSD lock lasts 30 minutes, so whoever learns the secret always has time to use it. The taker claims only
+- **`TESTNET_POLICY`**: 336 blocks (~2 h 20 min at 25 s per block) to refund, with a 30-minute OUSD lock.
+  The maker requires 324 blocks left, or 3,726 seconds even at 11.5 s per block. The taker claims only
   with at least 2 minutes left on the lock (`ClaimLimits::new(120, 1)`).
 - **An in-process maker** (`create_maker`), so the demo is one command; the taker reaches it through the same
   `MakerApi` trait the HTTP client implements. In production the maker is a separate service
@@ -51,13 +51,13 @@ cargo run -p rust-testnet -- --resume <swap id>     # finish a swap after an int
 cargo run -p rust-testnet -- --refund <swap id>     # TAZ back after the refund height (waits for it)
 ```
 
-Testnet blocks come about every 75 s and the maker waits for one confirmation, so a swap takes a few minutes. No
+Testnet blocks come about every 25 s and the maker waits for one confirmation, so a swap takes a few minutes. No
 public explorer indexes the NU7 chain yet, so Zcash steps print the txid (look it up through any lightwalletd on the
 same chain); Tempo steps link to its explorer.
 
 ## Expected output
 
-The live run (htlc mode, 0.003 TAZ, relayed claim), about four minutes end to end:
+This earlier live run used the old 96-block policy. It took about four minutes (htlc mode, 0.003 TAZ, relayed claim):
 
 ```text
 Taker tmPTSxeHJ8y7HySKqCtWViP1DxpwVYCDyif: 0.1047 TAZ confirmed in 2 UTXOs
@@ -89,14 +89,11 @@ allows 5 % as headroom for a price that moves between the two parties' reads; ke
 ```rust
 let node = zcash_node(&ZcashBackend::Lightwalletd { url: "testnet.zec.rocks:443".into() })?;
 let deployment = paralock_evm::testnet_deployment(42431).unwrap(); // escrows, start block, OUSD, pathUSD
-let policy = TimeoutPolicy::new(TimeoutPolicyParams {
-    zcash_lock_blocks: 96, evm_lock_seconds: 1_800, zcash_block_seconds: 75, min_zcash_confirmations: 1, safety_factor: 2.0,
-})?;
 
 let zcash = ZcashOptions::new(Network::Testnet, ZcashBackend::Node(node.clone()), maker_key);
 let mut options = CreateMakerOptions::new(zcash, price.clone(), StoreOption::Dir(swaps.join("rust-maker")))
     .with_chain(EvmChain::Tempo, MakerEvmChainOptions::new(tempo(&maker_evm_key), ousd, "OUSD"));
-options.policy = Some(policy); // also: payout_address, spread_bps, limits (min 0.002 TAZ), after_claim, …
+options.policy = Some(paralock::TESTNET_POLICY); // also: payout_address, spread_bps, limits (min 0.002 TAZ), after_claim, …
 let maker = create_maker(options).await?;
 maker.start().await?;
 

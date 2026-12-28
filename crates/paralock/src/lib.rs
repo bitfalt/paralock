@@ -65,7 +65,8 @@ pub use maker::{AfterClaim, Inventory, Maker, MakerConfig, MakerStage, MakerSwap
 pub use paralock_core;
 pub use paralock_core::protocol::{
     ClaimLimits, DEVNET_POLICY, EvmChain, Hex, MAINNET_POLICY, MakerLimits, ParalockError, ParalockErrorCode,
-    PrivacyOptions, Quote, QuoteLimits, Swap, SwapMode, SwapStatus, TimeoutPolicy, TimeoutPolicyParams,
+    PrivacyOptions, Quote, QuoteLimits, Swap, SwapMode, SwapStatus, TESTNET_POLICY, TimeoutPolicy, TimeoutPolicyParams,
+    ZCASH_BLOCK_SECONDS,
 };
 pub use paralock_core::zcash::Network;
 /// The EVM layer this crate builds on (feature `evm`), re-exported so its types (`EvmConfig`, `TxStatus`, …) need no

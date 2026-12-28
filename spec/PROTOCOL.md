@@ -873,7 +873,7 @@ Before acting on a quote the taker MUST check (`validateQuote`, error `quote_rej
 - `token` is one of the locally accepted stablecoins (case-insensitive);
 - `makerZcashPubkey` is a valid compressed point and `makerEvmAddress` a non-zero address;
 - both amounts are positive and `zecAmountZat ≤ maxZecAmountZat` (default 1,000 ZEC);
-- `minZcashLockBlocks ≤ zcashLockBlocks ≤ maxZcashLockBlocks` (10 … 288) and
+- `minZcashLockBlocks ≤ zcashLockBlocks ≤ maxZcashLockBlocks` (10 … 864) and
   `minEvmLockSeconds ≤ evmLockSeconds ≤ maxEvmLockSeconds` (30 … 86,400);
 - `expiresAt ≥ now + expiryMarginSeconds` (5 s);
 - with its own price feed, the slippage bound of §8.4.
@@ -888,14 +888,24 @@ Vectors: `policy.json` → `quoteValidation`, `pricing.json` → `slippage`.
 
 | Field | Meaning | `MAINNET_POLICY` | `DEVNET_POLICY` |
 |---|---|---|---|
-| `zcashLockBlocks` | blocks from the taker's prepare-time tip to `refundHeight` | 144 (~3 h at 75 s) | 40 |
+| `zcashLockBlocks` | blocks from the taker's prepare-time tip to `refundHeight` | 432 (~3 h at 25 s) | 40 |
 | `evmLockSeconds` | seconds the maker's EVM lock is claimable | 3,600 | 45 |
-| `zcashBlockSeconds` | expected Zcash block interval | 75 | 3 |
+| `zcashBlockSeconds` | expected Zcash block interval | 25 | 3 |
 | `minZcashConfirmations` | confirmations the maker requires on the funding (and on its own claim) | 2 | 1 |
 | `safetyFactor` | required ratio of remaining Zcash time to EVM lock time | 2 | 2 |
 
 `assertValidPolicy`: the four integer fields MUST be positive safe integers, `safetyFactor ≥ 1`, and the policy's own
 windows MUST pass `assertSafeWindows(policy, zcashLockBlocks, evmLockSeconds)`.
+
+On NU7 mainnet and testnet, `ZCASH_BLOCK_SECONDS` is 25. At that rate the mainnet window is 10,800 s.
+The 2× check needs 288 blocks at lock time, leaving up to 144 blocks for funding and confirmation. This is
+an estimate, not a bound on elapsed time (§10.2). The taker's default maximum of 864 blocks is about six hours.
+Older takers with a 288-block maximum reject new mainnet quotes. Upgrade both peers and review custom limits.
+
+The public testnet examples explicitly select `TESTNET_POLICY` (336 blocks, 1,800 s, one confirmation, 4.5×).
+A 1,000-block testnet sample averaged 11.53 s per block on 2026-12-28. At 11.5 s, a nominal two-hour window
+(288 blocks) would last only 3,312 s, less than twice the EVM lock. The examples require 324 blocks remaining
+(4.5 × 1,800 / 25), or 3,726 s at that faster rate, and allow 12 blocks to confirm. Faster runs remain possible.
 
 ### 7.2 Window rule (invariant 1)
 
@@ -967,7 +977,7 @@ above. Adaptor proposals always carry a declared expiry (§6.5).
 | `minEvmLockSecondsLeft` | maker | 30 s of EVM time left when the maker sends its lock (§7.2) **(protocol v1.1)** |
 | `zcashFeeZat` | maker | 10,000 |
 | `maxZecAmountZat` | taker | 100,000,000,000 zat (1,000 ZEC) |
-| `minZcashLockBlocks` / `maxZcashLockBlocks` | taker | 10 / 288 |
+| `minZcashLockBlocks` / `maxZcashLockBlocks` | taker | 10 / 864 |
 | `minEvmLockSeconds` / `maxEvmLockSeconds` | taker | 30 / 86,400 |
 | `expiryMarginSeconds` | taker | 5 |
 | `maxSlippageBps` | taker | 200 |
@@ -1129,7 +1139,7 @@ node could still be mined.
 When the maker locks, `(refundHeight − tip) × zcashBlockSeconds ≥ 2 × (expiry − now)`. The secret becomes public at the
 latest at `expiry` (a later claim reverts), so the maker expects at least `expiry − now` seconds of Zcash time after it
 learns the secret, minus confirmation and inclusion delays. The rule uses the **expected** block interval: Zcash blocks
-can arrive faster than 75 s for a while, and EVM timestamps are set by block producers within bounds. Operators SHOULD
+can arrive faster than 25 s for a while, and EVM timestamps are set by block producers within bounds. Operators SHOULD
 keep `safetyFactor ≥ 2` and SHOULD NOT shorten windows; the maker MUST rebroadcast its claim until it confirms. Its
 loss case (`lost`) is the taker refunding first, which the window rule makes unlikely, not impossible.
 
@@ -1152,12 +1162,12 @@ the other.
   funding exists. An attacker can therefore occupy slots or inventory without locking anything, but **(protocol
   v1.1)** only for a bounded time:
   - with a declared `fundingExpiryHeight`: until the tip exceeds `fundingExpiryHeight + 2`, at most 48 blocks after the
-    commitment (~1 h on mainnet);
+    commitment (~20 min on mainnet);
   - an htlc accept without one: until the tip exceeds the derived deadline `+ 2` (§7.5), also at most 48 blocks, as
     long as the maker never sees a transaction that pays the lock at the declared outpoint;
   - once such a transaction exists (the attacker really broadcasts a funding but keeps it unmined, e.g. in the
     mempool with no expiry): until the window rule fails. The refund height is at most `tip + 2 × zcashLockBlocks` in
-    both modes, so this ends after at most ~192 blocks (~4 h) with mainnet defaults. A funding that gets mined ends
+    both modes, so this ends after at most ~576 blocks (~4 h) with mainnet defaults. A funding that gets mined ends
     the griefing: the maker locks, or abandons at once if the value is short.
 
   Adaptor proposals always declare an expiry (§6.5). Makers SHOULD still rate-limit commitments per client, MAY
@@ -1273,7 +1283,7 @@ vectors cover every resolved item that has observable behavior.
    deadline `tip + maxFundingExpiryBlocks` (`:546`), persisted as `fundingDeadline`; `fundingExpired` (`:1028`) drops
    the reservation once the tip is 2 blocks past it, but only if the maker has never seen a transaction paying the lock
    at the declared outpoint (persisted as `fundingSeenHeight`), so a funding it saw is never abandoned by this rule
-   (§7.5, §10.4; vectors: `messages.json`, "… a refund 100,000 blocks away: rejected …", "… exactly 288 blocks away:
+   (§7.5, §10.4; vectors: `messages.json`, "… a refund 100,000 blocks away: rejected …", "… exactly 864 blocks away:
    accepted …"). Adaptor proposals must now declare `fundingExpiryHeight` (§6.5).
 7. **Hard-coded 30 s. Resolved.** The maker's minimum EVM time left before it sends a lock is the maker limit
    `minEvmLockSecondsLeft` (default 30, `packages/sdk/src/maker.ts:79`, used at `:883`; §7.2, §7.6; vector:

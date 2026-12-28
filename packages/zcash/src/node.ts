@@ -1,5 +1,8 @@
 import type { Utxo } from "./htlc.js";
 
+/** Expected interval on NU7 mainnet and testnet, not a lower bound on block times. */
+export const ZCASH_BLOCK_SECONDS = 25;
+
 /** A transaction as a `ZcashNode` returns it (the fields Paralock reads). */
 export interface NodeTransaction {
   txid: string;

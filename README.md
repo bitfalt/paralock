@@ -96,7 +96,7 @@ Private mode is possible because Zcash v5 transaction ids (ZIP 244) don't commit
 signed refund before it funds the lock. [`docs/PRIVACY.md`](docs/PRIVACY.md) covers the privacy levels, and a fully
 shielded Zcash leg (FROST) is in research.
 
-A swap takes minutes on public networks, because Zcash blocks come about every 75 seconds.
+A swap takes minutes on public networks, because Zcash blocks come about every 25 seconds.
 
 **How it compares.** Existing ZEC-to-dollar routes, such as CrossPay through NEAR Intents and THORChain's ZEC pool,
 hold your funds in a bridge treasury or validator vaults while a swap is in flight. With Paralock only the two
@@ -308,7 +308,7 @@ test vectors.
 
 Direction: ZEC to stablecoins (swap or pay). Stablecoins to ZEC is on the roadmap.
 
-**The Zcash testnet is split in two.** Zakura nodes activated NU7 at block 4,465,026; Zebra nodes did not. Paralock
+**Check the Zcash testnet chain.** The testnet split when Zakura activated NU7 at block 4,465,026. Paralock
 works on either chain, because it signs with the branch id your backend reports. Your faucet, wallet, backend and maker
 must all follow the same chain. The public runs below used the NU7 chain through `testnet.zec.rocks`. Details and
 faucets: [Where Paralock works](https://paralock.xyz/docs/networks#the-zcash-testnet-split).

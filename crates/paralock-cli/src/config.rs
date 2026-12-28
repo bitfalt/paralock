@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use paralock::{
     ClaimLimits, ClientAddress, CorsOrigins, DEVNET_POLICY, EvmChain, Hex, MAINNET_POLICY, MakerLimits, Network,
-    RateLimit, ServerOptions, TakerLimits, TakerTimeouts, TimeoutPolicy,
+    RateLimit, ServerOptions, TESTNET_POLICY, TakerLimits, TakerTimeouts, TimeoutPolicy,
 };
 use paralock_core::protocol::DEFAULT_MAKER_LIMITS;
 use serde::Deserialize;
@@ -798,11 +798,15 @@ pub fn parse_config(text: &str, path: &Path, role: Role) -> CliResult<Setup> {
     let policy = match m.policy.as_deref() {
         None if network == Network::Regtest => DEVNET_POLICY,
         None | Some("mainnet") => MAINNET_POLICY,
+        Some("testnet") if network == Network::Testnet => TESTNET_POLICY,
+        Some("testnet") => return Err(CliError::usage("maker.policy = \"testnet\" requires network = \"testnet\"")),
         Some("devnet") if network == Network::Mainnet => {
             return Err(CliError::usage("maker.policy = \"devnet\" is refused on mainnet"));
         }
         Some("devnet") => DEVNET_POLICY,
-        Some(other) => return Err(CliError::usage(format!("maker.policy must be mainnet or devnet, got \"{other}\""))),
+        Some(other) => {
+            return Err(CliError::usage(format!("maker.policy must be mainnet, testnet or devnet, got \"{other}\"")));
+        }
     };
     let mut limits = DEFAULT_MAKER_LIMITS;
     if let Some(min) = &m.min_zec {

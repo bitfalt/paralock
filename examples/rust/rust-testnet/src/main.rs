@@ -5,7 +5,7 @@
 //! cargo run -p rust-testnet                          # swap 0.003 TAZ (htlc mode)
 //! cargo run -p rust-testnet -- --zec 0.005 --private # adaptor mode: nothing on-chain links the two legs
 //! cargo run -p rust-testnet -- --resume <swap id>    # finish a swap after an interruption
-//! cargo run -p rust-testnet -- --refund <swap id>    # get the TAZ back after the refund height (~2 h)
+//! cargo run -p rust-testnet -- --refund <swap id>    # get the TAZ back after the refund height (~2 h 20 min)
 //! ```
 //!
 //! - **Zcash** through the public lightwalletd `testnet.zec.rocks:443` (the Zakura NU7 testnet chain), so no node to
@@ -17,7 +17,7 @@
 //!
 //! Keys come from `ZEC_TAKER_KEY`, `ZEC_MAKER_KEY`, `EVM_MAKER_KEY` and the optional `EVM_RELAYER_KEY`, or, for any
 //! variable that isn't set, from `.paralock/testnet-*.json` (the CLI's state directory). The taker's EVM key is
-//! created on first run; with a relayer it never needs funds. Testnet blocks come every ~75 s, so a swap takes a few
+//! created on first run; with a relayer it never needs funds. Testnet blocks average ~25 s, so a swap takes a few
 //! minutes. No public explorer indexes the NU7 chain yet: Zcash steps print txids, Tempo steps explorer links.
 
 use std::path::{Path, PathBuf};
@@ -33,8 +33,8 @@ use paralock::paralock_core::keys::KeyPair;
 use paralock::paralock_core::protocol::DEFAULT_MAKER_LIMITS;
 use paralock::{
     ClaimLimits, CoinGecko, EvmChain, FileStore, Hex, MakerLimits, Network, PrivacyOptions, RelayerClients,
-    ResumeOptions, Swap, SwapMode, SwapOptions, Taker, TakerChain, TakerConfig, TakerPriceCheck, TakerTimeouts,
-    TimeoutPolicy, TimeoutPolicyParams,
+    ResumeOptions, Swap, SwapMode, SwapOptions, TESTNET_POLICY, Taker, TakerChain, TakerConfig, TakerPriceCheck,
+    TakerTimeouts,
 };
 use serde_json::{Value, json};
 
@@ -81,14 +81,6 @@ async fn main() -> Result<()> {
     // One lightwalletd connection for both parties.
     let lightwalletd = std::env::var("LIGHTWALLETD_URL").unwrap_or_else(|_| "testnet.zec.rocks:443".to_owned());
     let node = zcash_node(&ZcashBackend::Lightwalletd { url: lightwalletd.clone() })?;
-    // ~75 s blocks: the TAZ stays refundable for 96 blocks (~2 h), the OUSD lock lasts 30 min (2x safety factor).
-    let policy = TimeoutPolicy::new(TimeoutPolicyParams {
-        zcash_lock_blocks: 96,
-        evm_lock_seconds: 1_800,
-        zcash_block_seconds: 75,
-        min_zcash_confirmations: 1,
-        safety_factor: 2.0,
-    })?;
     let price = Arc::new(CoinGecko::new()?);
     let swaps = state.join("testnet-swaps");
 
@@ -98,7 +90,7 @@ async fn main() -> Result<()> {
     let zcash = ZcashOptions::new(Network::Testnet, ZcashBackend::Node(node.clone()), keys.maker_zec.clone());
     let mut options = CreateMakerOptions::new(zcash, price.clone(), StoreOption::Dir(swaps.join("rust-maker")))
         .with_chain(EvmChain::Tempo, ousd_options);
-    options.policy = Some(policy);
+    options.policy = Some(TESTNET_POLICY);
     // Testnet amounts are small: accept swaps from 0.002 TAZ (the default minimum is 0.01). (`allow_unknown_upgrades`
     // only matters on mainnet, where lightwalletd can't report network upgrades.)
     options.limits = Some(MakerLimits { min_zec_amount_zat: 200_000, ..DEFAULT_MAKER_LIMITS });
@@ -120,7 +112,7 @@ async fn main() -> Result<()> {
     // between the maker's and the taker's reads on testnet; keep the 2 % default for real amounts.
     config.limits.quote.max_slippage_bps = 500;
     config.timeouts = TakerTimeouts {
-        funding_confirmation: minutes(60), // a block every ~75 s, sometimes much slower
+        funding_confirmation: minutes(60), // blocks can take much longer than the average
         maker_lock: minutes(60),
         follow_maker: minutes(20),
         poll_interval: Duration::from_secs(5),
@@ -171,7 +163,7 @@ async fn run(
             return summary(&swap, explorer);
         }
         Action::Refund(id) => {
-            println!("Waiting for the refund height (blocks come every ~75 s)…");
+            println!("Waiting for the refund height (blocks come every ~{} s)…", TESTNET_POLICY.zcash_block_seconds());
             let swap = taker.refund(id, true).await?;
             return summary(&swap, explorer);
         }

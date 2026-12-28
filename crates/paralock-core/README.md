@@ -60,13 +60,13 @@ let secret = Secret::random(&mut rng);
 let tip = 3_000_000; // from the node
 let options = TxOptions::new(0x37a5_165b, Network::Regtest); // branch id from getblockchaininfo.consensus.nextblock
 
-// The maker can claim with the secret; the taker can refund from tip + 144.
+// The maker can claim with the secret; the taker can refund from tip + 432.
 let htlc = Htlc::new(
     HtlcParams {
         hashlock: secret.hashlock(),
         claim_pubkey: maker.public_key(),
         refund_pubkey: taker.public_key(),
-        refund_height: tip + 144,
+        refund_height: tip + 432,
     },
     Network::Regtest,
 )?;
@@ -186,8 +186,8 @@ assert_eq!(
 // The window rule: the Zcash refund must outlast the EVM lock by the safety factor. It takes the refund height and
 // the tip (a refund height at or below the tip is unsafe, never a wrapped-around window).
 let tip = 3_000_000;
-assert!(protocol::assert_safe_windows(&protocol::MAINNET_POLICY, tip + 96, tip, 3600).is_ok());
-assert!(protocol::assert_safe_windows(&protocol::MAINNET_POLICY, tip + 95, tip, 3600).is_err());
+assert!(protocol::assert_safe_windows(&protocol::MAINNET_POLICY, tip + 288, tip, 3600).is_ok());
+assert!(protocol::assert_safe_windows(&protocol::MAINNET_POLICY, tip + 287, tip, 3600).is_err());
 ```
 
 ### Checking a quote against what you asked for
@@ -204,7 +204,7 @@ let quote = protocol::parse_quote(&serde_json::json!({
     "token": "0x20c0000000000000000000006a37DA5C996874BE", "tokenSymbol": "OUSD", "rate": 49.75,
     "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
     "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-    "zcashLockBlocks": 144, "evmLockSeconds": 3600, "expiresAt": 1800000060
+    "zcashLockBlocks": 432, "evmLockSeconds": 3600, "expiresAt": 1800000060
 })).unwrap();
 let ctx = QuoteContext {
     limits: protocol::DEFAULT_QUOTE_LIMITS,

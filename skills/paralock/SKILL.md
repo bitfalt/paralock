@@ -139,5 +139,5 @@ From a clone of github.com/bitfalt/paralock, the same commands run as `pnpm para
 | `insufficient_liquidity` | The maker lacks stablecoins on that chain. Pick another chain or a smaller amount. |
 | `lock_mismatch` | The maker's lock doesn't match the agreed terms. The taker refuses to reveal anything; refund with `taker.refund(id)` after the refund height. Don't override it. |
 | Funding fails with too few UTXOs | The taker's transparent address needs confirmed ZEC. Unshield to it first. |
-| Swap waits a long time on Zcash | Mainnet and testnet blocks take about 75 s, and the maker waits for confirmations. A swap takes minutes. |
+| Swap waits a long time on Zcash | Mainnet and testnet blocks take about 25 s, and the maker waits for confirmations. A swap takes minutes. |
 | lightwalletd misses a mempool spend | lightwalletd only reports mined transactions. Wait one block. |

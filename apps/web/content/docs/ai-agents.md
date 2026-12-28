@@ -235,7 +235,7 @@ Mistakes agents commonly make, and how to avoid them:
 - **Quotes expire in about 60 seconds.** Quote right before `swap()`; a stale quote fails with `quote_expired`.
 - **`lock_mismatch` is a refusal, not a bug to work around.** The maker's lock didn't match the agreed terms. Refund with `taker.refund(id)` after the refund height; never override the check.
 - **`SwapFailedError` means ZEC is locked.** Keep `err.swap.id` and call `taker.refund(err.swap.id)`; it waits for the refund height.
-- **Swaps take minutes on public networks.** Zcash blocks come about every 75 seconds. Don't treat a slow swap as a failure, and don't start a second swap with the same funds.
+- **Swaps take minutes on public networks.** Zcash blocks come about every 25 seconds. Don't treat a slow swap as a failure, and don't start a second swap with the same funds.
 
 ## Paying for APIs
 

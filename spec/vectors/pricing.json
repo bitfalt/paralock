@@ -354,7 +354,7 @@
         "rate": 49,
         "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
         "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-        "zcashLockBlocks": 144,
+        "zcashLockBlocks": 432,
         "evmLockSeconds": 3600,
         "expiresAt": 1800000060
       },
@@ -377,7 +377,7 @@
         "rate": 49,
         "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
         "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-        "zcashLockBlocks": 144,
+        "zcashLockBlocks": 432,
         "evmLockSeconds": 3600,
         "expiresAt": 1800000060
       },
@@ -404,7 +404,7 @@
         "rate": 49,
         "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
         "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-        "zcashLockBlocks": 144,
+        "zcashLockBlocks": 432,
         "evmLockSeconds": 3600,
         "expiresAt": 1800000060,
         "exactOut": true
@@ -428,7 +428,7 @@
         "rate": 49,
         "makerZcashPubkey": "0x03eb0baa70f100e2708046df49d5024114a826f9028b9288c0f41ee2d84aa5583b",
         "makerEvmAddress": "0x6709a9c834a22dd371d447278641001f98811690",
-        "zcashLockBlocks": 144,
+        "zcashLockBlocks": 432,
         "evmLockSeconds": 3600,
         "expiresAt": 1800000060,
         "exactOut": true

@@ -1152,6 +1152,7 @@ fn check_policy_and_quote_validation() {
     const F: &str = "policy.json";
     let v = load(F);
     assert_eq!(policy(&v["policies"]["mainnet"]), protocol::MAINNET_POLICY);
+    assert_eq!(policy(&v["policies"]["testnet"]), protocol::TESTNET_POLICY);
     assert_eq!(policy(&v["policies"]["devnet"]), protocol::DEVNET_POLICY);
     let d = &v["defaults"];
     let q = &d["DEFAULT_QUOTE_LIMITS"];

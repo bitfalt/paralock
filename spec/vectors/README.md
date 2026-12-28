@@ -18,7 +18,7 @@ against those packages by `packages/sdk/test/vectors.test.ts`. Any other impleme
 | `evm.json` | `CLAIM_TYPEHASH`; `sha256` hashlocks; `ParalockHTLC.Swap` → ABI encoding → commitment; `ParalockAdaptorEscrow.Swap` → ABI encoding → id; `claimDigest` for several chain ids and contracts; claim signatures (`v` 27/28, low `s`) that recover to the signer, including an adaptor-completed one; `normalizeClaimSignature`; EVM addresses of public keys; selectors and event topics of both contracts |
 | `messages.json` | Every maker HTTP route, recorded from the real TS `Maker` behind `makerHandler` with in-memory chains: requests and responses (status and JSON body) for quotes, htlc accepts, adaptor proposals and pre-signatures, reads and errors, including idempotent repeats; plus `parse` vectors for `Quote`, `AcceptRequest`, `AdaptorProposal` and `AdaptorPreSignatureRequest` (normalized output, or the error code and message) |
 | `pricing.json` | `microRate` (binary64 rounding edges), `zatToUsdUnits` (round down), `usdUnitsToZat` (round up), maker exact-in and exact-out quotes for several prices and spreads (rate with its binary64 bits), the taker's slippage bounds |
-| `policy.json` | `MAINNET_POLICY`, `DEVNET_POLICY` and every default limit; `assertSafeWindows` (safe, boundary and unsafe cases); `assertValidPolicy`; `validateQuote` accept/reject cases |
+| `policy.json` | `MAINNET_POLICY`, `TESTNET_POLICY`, `DEVNET_POLICY` and every default limit; `assertSafeWindows` (safe, boundary and unsafe cases); `assertValidPolicy`; `validateQuote` accept/reject cases |
 | `official/zip_0244.json` | The official ZIP 244 vectors from zcash-test-vectors (not generated here; their txids are in internal byte order) |
 
 ## Conventions

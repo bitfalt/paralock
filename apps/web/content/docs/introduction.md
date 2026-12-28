@@ -91,6 +91,8 @@ The SDK is a public good under the MIT license. The business model is running th
 
 ## What's in the box
 
+> **NU7 upgrade:** The 25-second [timeout policies](/docs/sdk#timeout-policy) require TypeScript SDK 0.3.3 or Rust 0.1.2. Upgrade both peers. Older makers assume slower blocks, and older takers reject the new 432-block mainnet quotes.
+
 | Component | What it is | Version | Status |
 |---|---|---|---|
 | [`@paralock/sdk`](/docs/sdk) | `createTaker` and `createMaker`, both swap modes, crash-safe persistence, recovery, quote validation, maker limits, an HTTP maker API | 0.3.2 | Shipped |

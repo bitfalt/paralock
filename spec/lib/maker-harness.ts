@@ -196,6 +196,7 @@ export async function runMakerExchanges(m: Modules): Promise<Exchange[]> {
     }
 
     const tip = HARNESS.tip;
+    const blocks = sdk.MAINNET_POLICY.zcashLockBlocks;
     const takerFunding = zcash.keyPairFromPrivate(labelHex("taker-funding-key"));
     const takerAddress = zcash.keyAddress(takerFunding, HARNESS.network);
     const takerEvm = sdk.evmAddressOf(zcash.keyPairFromPrivate(labelHex("taker-evm-key")).publicKey);
@@ -237,7 +238,7 @@ export async function runMakerExchanges(m: Modules): Promise<Exchange[]> {
     await call("Unknown mode", { method: "GET", path: "/quote?zat=100000000&mode=private" });
 
     // htlc mode: accept.
-    const h1 = htlcFor("harness/htlc-secret-1", makerKey.publicKey, tip + 144);
+    const h1 = htlcFor("harness/htlc-secret-1", makerKey.publicKey, tip + blocks);
     const funding1 = labelHex("harness/funding-txid-1");
     const accept1 = {
       quoteId: q1.id,
@@ -247,14 +248,14 @@ export async function runMakerExchanges(m: Modules): Promise<Exchange[]> {
       takerEvmAddress: takerEvm,
       fundingExpiryHeight,
     };
-    await call("htlc accept: the taker's HTLC (refund at tip + 144) for quote 1", { method: "POST", path: "/swaps", body: accept1 });
+    await call(`htlc accept: the taker's HTLC (refund at tip + ${blocks}) for quote 1`, { method: "POST", path: "/swaps", body: accept1 });
     await call("htlc accept repeated byte for byte: same swap (idempotent)", { method: "POST", path: "/swaps", body: accept1 });
     await call("Same HTLC (same hashlock) with another funding outpoint: conflict", {
       method: "POST",
       path: "/swaps",
       body: { ...accept1, fundingVout: 1 },
     });
-    const h2 = htlcFor("harness/htlc-secret-2", makerKey.publicKey, tip + 144);
+    const h2 = htlcFor("harness/htlc-secret-2", makerKey.publicKey, tip + blocks);
     await call("Unknown quote id", {
       method: "POST",
       path: "/swaps",
@@ -282,7 +283,7 @@ export async function runMakerExchanges(m: Modules): Promise<Exchange[]> {
       body: { ...accept1, quoteId: q2.id, redeemScript: hex(h2.redeemScript) },
     });
     const notMaker = zcash.keyPairFromPrivate(labelHex("harness/not-the-maker"));
-    const h4 = htlcFor("harness/htlc-secret-4", notMaker.publicKey, tip + 144);
+    const h4 = htlcFor("harness/htlc-secret-4", notMaker.publicKey, tip + blocks);
     await call("HTLC whose claim key is not the maker's (quote 5 is not consumed)", {
       method: "POST",
       path: "/swaps",
@@ -292,7 +293,7 @@ export async function runMakerExchanges(m: Modules): Promise<Exchange[]> {
     // Protocol v1.1: the declared funding expiry must be above the tip and at most maxFundingExpiryBlocks (45) above it.
     // These checks run before the quote is consumed.
     const q6 = (await call("htlc quote used for the fundingExpiryHeight checks", { method: "GET", path: "/quote?zat=40000000" })).body as { id: string };
-    const h5 = htlcFor("harness/htlc-secret-5", makerKey.publicKey, tip + 144);
+    const h5 = htlcFor("harness/htlc-secret-5", makerKey.publicKey, tip + blocks);
     const accept5 = { ...accept1, quoteId: q6.id, redeemScript: hex(h5.redeemScript), fundingTxid: labelHex("harness/funding-txid-5") };
     await call("(v1.1) fundingExpiryHeight equal to the tip: rejected, quote not consumed", {
       method: "POST",
@@ -310,7 +311,7 @@ export async function runMakerExchanges(m: Modules): Promise<Exchange[]> {
       body: { ...accept5, fundingExpiryHeight: tip + 45 },
     });
 
-    // (v1.1) The refund height is at most 2 × zcashLockBlocks (288) above the tip, as in adaptor mode. A v1.0 accept
+    // (v1.1) The refund height is at most 2 × zcashLockBlocks (864) above the tip, as in adaptor mode. A v1.0 accept
     // (no fundingExpiryHeight) is still served; the maker then drops it if it never sees the funding by
     // tip + maxFundingExpiryBlocks + 2 (internal state, not visible in the response).
     const q7 = (await call("htlc quote used for the refund-height bound", { method: "GET", path: "/quote?zat=40000000" })).body as { id: string };
@@ -321,14 +322,14 @@ export async function runMakerExchanges(m: Modules): Promise<Exchange[]> {
       path: "/swaps",
       body: { ...acceptV10, quoteId: q7.id, redeemScript: hex(h6.redeemScript), fundingTxid: labelHex("harness/funding-txid-6") },
     });
-    const h7 = htlcFor("harness/htlc-secret-7", makerKey.publicKey, tip + 289);
-    await call("(v1.1) htlc accept with a refund 289 blocks away (2 × zcashLockBlocks + 1): rejected", {
+    const h7 = htlcFor("harness/htlc-secret-7", makerKey.publicKey, tip + 2 * blocks + 1);
+    await call(`(v1.1) htlc accept with a refund ${2 * blocks + 1} blocks away (2 × zcashLockBlocks + 1): rejected`, {
       method: "POST",
       path: "/swaps",
       body: { ...accept1, quoteId: q7.id, redeemScript: hex(h7.redeemScript), fundingTxid: labelHex("harness/funding-txid-7") },
     });
-    const h8 = htlcFor("harness/htlc-secret-8", makerKey.publicKey, tip + 288);
-    await call("(v1.1) v1.0-style htlc accept (no fundingExpiryHeight) with a refund exactly 288 blocks away: accepted with quote 7", {
+    const h8 = htlcFor("harness/htlc-secret-8", makerKey.publicKey, tip + 2 * blocks);
+    await call(`(v1.1) v1.0-style htlc accept (no fundingExpiryHeight) with a refund exactly ${2 * blocks} blocks away: accepted with quote 7`, {
       method: "POST",
       path: "/swaps",
       body: { ...acceptV10, quoteId: q7.id, redeemScript: hex(h8.redeemScript), fundingTxid: labelHex("harness/funding-txid-8") },
@@ -345,7 +346,7 @@ export async function runMakerExchanges(m: Modules): Promise<Exchange[]> {
       fundingTxid: labelHex("harness/funding-txid-2"),
       fundingVout: 0,
       amountZat: q3.zecAmountZat,
-      refundHeight: tip + 144,
+      refundHeight: tip + blocks,
       refundAddress: takerAddress,
       takerEvmRecipient: takerEvm,
       fundingExpiryHeight,
@@ -359,7 +360,7 @@ export async function runMakerExchanges(m: Modules): Promise<Exchange[]> {
     await call("A different proposal for the same quote: conflict", {
       method: "POST",
       path: "/adaptor/swaps",
-      body: { ...proposal, refundHeight: tip + 150 },
+      body: { ...proposal, refundHeight: tip + blocks + 6 },
     });
     await call("Proposal whose amount differs from the quote (quote 4 stays usable)", {
       method: "POST",
@@ -375,7 +376,7 @@ export async function runMakerExchanges(m: Modules): Promise<Exchange[]> {
     await call("Refund height more than 2 × zcashLockBlocks away", {
       method: "POST",
       path: "/adaptor/swaps",
-      body: { ...proposal, quoteId: q4.id, amountZat: q4.zecAmountZat, refundHeight: tip + 289 },
+      body: { ...proposal, quoteId: q4.id, amountZat: q4.zecAmountZat, refundHeight: tip + 2 * blocks + 1 },
     });
     await call("Adaptor point that is not a curve point", {
       method: "POST",
