@@ -3,6 +3,15 @@
 All notable changes to `paralock-core` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the crate follows [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] - Unreleased
+
+### Fixed
+
+- Use `ZCASH_BLOCK_SECONDS` (25 s) for NU7. `MAINNET_POLICY` now allows 432 blocks for a refund and
+  requires 288 left for a full one-hour EVM lock. The default quote cap rises to 864 blocks (~6 hours).
+- Add `TESTNET_POLICY` for the examples. It requires 324 of 336 blocks left for a 30-minute EVM lock
+  to allow for faster blocks. The local devnet policy does not change.
+
 ## [0.1.1] - 2026-10-12
 
 ### Changed
